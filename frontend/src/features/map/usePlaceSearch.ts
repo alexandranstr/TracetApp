@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import { LocationData } from '../pins/components/CreatePinOverlay';
 import { MapRegion } from './clustering';
-import { Coordinate, PlacePrediction, placesApi } from './placesApi';
+import { Coordinate, PlaceSuggestion, placesApi } from './placesApi';
 
 export interface SelectedPoint extends Coordinate {
     title: string;
@@ -17,7 +17,7 @@ const CITY = 1;
 
 export function usePlaceSearch(moveTo: (region: MapRegion) => void) {
     const [query, setQuery] = useState('');
-    const [results, setResults] = useState<PlacePrediction[]>([]);
+    const [results, setResults] = useState<PlaceSuggestion[]>([]);
     const [selectedPoint, setSelectedPoint] = useState<SelectedPoint | null>(null);
     const [boundary, setBoundary] = useState<Coordinate[]>([]);
     const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

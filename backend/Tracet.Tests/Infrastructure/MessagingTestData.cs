@@ -7,8 +7,6 @@ namespace Tracet.Tests.Infrastructure;
 
 public static class MessagingTestData
 {
-    public const string FirebaseImageUrl = "https://firebasestorage.googleapis.com/v0/b/bucket/o/chat%2Fa.jpg?alt=media&token=t";
-
     public static async Task<(string Alice, string Bob, int ConversationId)> FriendsWithConversationAsync(this TracetApiFactory api)
     {
         var alice = await api.CreateUserAsync("alice");

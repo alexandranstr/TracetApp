@@ -5,6 +5,7 @@ using Tracet.Application.Blocking;
 using Tracet.Application.Friendships;
 using Tracet.Application.Messaging;
 using Tracet.Application.Pins;
+using Tracet.Application.Places;
 using Tracet.Application.Pins.Statistics;
 using Tracet.Application.Recommendations;
 using Tracet.Application.Social;
@@ -21,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IBlockingService, BlockingService>();
         services.AddScoped<IPinStatisticsService, PinStatisticsService>();
         services.AddScoped<IPinService, PinService>();
+        services.AddScoped<IPlaceService, PlaceService>();
         services.AddScoped<IMessageService, MessageService>();
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<IRecommendationService, RecommendationService>();

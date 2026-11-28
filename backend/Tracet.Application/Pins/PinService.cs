@@ -9,7 +9,8 @@ using Tracet.Domain.Entities;
 
 namespace Tracet.Application.Pins;
 
-public sealed class PinService(IAppDbContext db, ISocialGraph socialGraph, IPinStatisticsService statistics) : IPinService
+public sealed class PinService(
+    IAppDbContext db, ISocialGraph socialGraph, IPinStatisticsService statistics, StorageSettings storage) : IPinService
 {
     private const double SamePlaceTolerance = 0.0001;
 
@@ -49,7 +50,7 @@ public sealed class PinService(IAppDbContext db, ISocialGraph socialGraph, IPinS
     public async Task<Result<PinResponse>> CreateAsync(
         string userId, CreatePinRequest request, CancellationToken cancellationToken = default)
     {
-        if (PinRules.ValidateCreate(request) is { } error)
+        if (PinRules.ValidateCreate(request, userId, storage) is { } error)
             return error;
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
@@ -83,7 +84,7 @@ public sealed class PinService(IAppDbContext db, ISocialGraph socialGraph, IPinS
     public async Task<Result<PinResponse>> UpdateAsync(
         string userId, int pinId, UpdatePinRequest request, CancellationToken cancellationToken = default)
     {
-        if (PinRules.ValidateUpdate(request) is { } error)
+        if (PinRules.ValidateUpdate(request, userId, storage) is { } error)
             return error;
 
         var owned = await FindOwnedPinAsync(userId, pinId, cancellationToken);

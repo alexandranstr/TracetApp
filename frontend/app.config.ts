@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     googleServicesFile: './firebase/google-services.json',
     permissions: ['android.permission.RECORD_AUDIO'],
     config: {
-      googleMaps: { apiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY },
+      googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY },
     },
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',

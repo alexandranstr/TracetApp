@@ -1,7 +1,7 @@
 import React from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { PlacePrediction } from '../placesApi';
+import { PlaceSuggestion } from '../placesApi';
 
 const PINK_ACCENT = '#FF2D55';
 const DARK_BG = '#1C1C1E';
@@ -33,7 +33,7 @@ export function SearchInput({ query, onChange, onClear }: SearchInputProps) {
 }
 
 interface SearchResultsProps {
-    results: PlacePrediction[];
+    results: PlaceSuggestion[];
     onSelect: (placeId: string, name: string) => void;
 }
 
@@ -45,20 +45,16 @@ export function SearchResults({ results, onSelect }: SearchResultsProps) {
             <FlatList
                 data={results}
                 keyboardShouldPersistTaps="handled"
-                keyExtractor={(item) => item.place_id}
-                renderItem={({ item }) => {
-                    const mainText = item.structured_formatting?.main_text || item.description;
-                    const secondaryText = item.structured_formatting?.secondary_text || '';
-                    return (
-                        <TouchableOpacity style={styles.resultItem} onPress={() => onSelect(item.place_id, mainText)}>
-                            <Ionicons name="location" size={18} color={PINK_ACCENT} style={{ marginRight: 10 }} />
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.resultMainText}>{mainText}</Text>
-                                {secondaryText !== '' && <Text style={styles.resultSubText}>{secondaryText}</Text>}
-                            </View>
-                        </TouchableOpacity>
-                    );
-                }}
+                keyExtractor={(item) => item.placeId}
+                renderItem={({ item }) => (
+                    <TouchableOpacity style={styles.resultItem} onPress={() => onSelect(item.placeId, item.name)}>
+                        <Ionicons name="location" size={18} color={PINK_ACCENT} style={{ marginRight: 10 }} />
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.resultMainText}>{item.name}</Text>
+                            {item.secondaryText !== '' && <Text style={styles.resultSubText}>{item.secondaryText}</Text>}
+                        </View>
+                    </TouchableOpacity>
+                )}
             />
         </View>
     );

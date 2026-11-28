@@ -32,6 +32,7 @@ public abstract class ApiController : ControllerBase
         {
             ErrorType.NotFound => NotFound(body),
             ErrorType.Forbidden => StatusCode(StatusCodes.Status403Forbidden, body),
+            ErrorType.Unavailable => StatusCode(StatusCodes.Status503ServiceUnavailable, body),
             _ => BadRequest(body)
         };
     }

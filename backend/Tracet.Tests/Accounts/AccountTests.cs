@@ -15,6 +15,23 @@ public class AccountTests : IClassFixture<TracetApiFactory>
     public AccountTests(TracetApiFactory api) => _api = api;
 
     [Fact]
+    public async Task Profile_photo_must_be_in_the_users_own_profile_folder()
+    {
+        var alice = await _api.CreateUserAsync("alice");
+        var bob = await _api.CreateUserAsync("bob");
+        var client = _api.ClientFor(alice);
+        var own = StorageTestData.Url(StorageTestData.Bucket, "profiles", alice, "me.jpg");
+
+        var accepted = await client.PutAsJsonAsync("/api/auth/profile", new { photoUrl = own });
+        var external = await client.PutAsJsonAsync("/api/auth/profile", new { photoUrl = "https://evil.example/pixel.gif" });
+        var othersFolder = await client.PutAsJsonAsync("/api/auth/profile", new { photoUrl = StorageTestData.Url(StorageTestData.Bucket, "profiles", bob, "x.jpg") });
+        var pinFolder = await client.PutAsJsonAsync("/api/auth/profile", new { photoUrl = StorageTestData.PinPhoto(alice) });
+
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        Assert.All(new[] { external, othersFolder, pinFolder }, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
+    }
+
+    [Fact]
     public async Task Sync_creates_the_user_from_the_token_and_keeps_existing_data()
     {
         var userId = TestData.NewUserId("newbie");
@@ -92,8 +109,8 @@ public class AccountTests : IClassFixture<TracetApiFactory>
         var blockedByAlice = await _api.CreateUserAsync("blockedbyalice");
         var blocksAlice = await _api.CreateUserAsync("blocksalice");
         var aliceClient = _api.ClientFor(alice);
-        var ownPhoto = $"https://firebasestorage.googleapis.com/v0/b/bucket/o/pins%2F{alice}%2Fa.jpg?alt=media";
-        var ownChatImage = $"https://firebasestorage.googleapis.com/v0/b/bucket/o/chat%2F{alice}%2Fb.jpg?alt=media";
+        var ownPhoto = StorageTestData.PinPhoto(alice);
+        var ownChatImage = StorageTestData.ChatImage(alice);
 
         var pin = await aliceClient.PostAsJsonAsync("/api/pins", PinTestData.NewPin());
         var pinId = (await pin.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();

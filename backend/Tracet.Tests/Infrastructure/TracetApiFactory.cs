@@ -21,10 +21,13 @@ public class TracetApiFactory : WebApplicationFactory<Program>
     // The in-memory database is dropped when this connection closes.
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
+    protected virtual string EnvironmentName => "Testing";
+
     public FakeIdentityProvider Identity { get; } = new();
     public FakeFileStorage Storage { get; } = new();
     public FakeAiModel Gemini { get; } = new("gemini");
     public FakeAiModel Tracey { get; } = new("tracey");
+    public FakePlacesProvider Places { get; } = new();
 
     public TracetApiFactory()
     {
@@ -33,7 +36,7 @@ public class TracetApiFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(EnvironmentName);
         builder.ConfigureServices(services => services.AddTransient<IStartupFilter, ThrowingEndpointFilter>());
 
         builder.ConfigureTestServices(services =>
@@ -45,6 +48,8 @@ public class TracetApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IFileStorage>();
             services.AddSingleton<IIdentityProvider>(Identity);
             services.AddSingleton<IFileStorage>(Storage);
+            services.RemoveAll<IPlacesProvider>();
+            services.AddSingleton<IPlacesProvider>(Places);
             services.RemoveAll<IAiModel>();
             services.AddSingleton<IAiModel>(Gemini);
             services.AddSingleton<IAiModel>(Tracey);

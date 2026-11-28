@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Tracet.Application.Abstractions;
+using Tracet.Application.Places;
 
 namespace Tracet.Tests.Infrastructure;
 
@@ -37,5 +38,37 @@ public sealed class FakeAiModel(string provider) : IAiModel
         return Available
             ? Task.FromResult($"{Provider} reply to: {prompt.Conversation[^1].Text}")
             : throw new AiUnavailableException($"{Provider} is down");
+    }
+}
+
+public sealed class FakePlacesProvider : IPlacesProvider
+{
+    public bool Available { get; set; } = true;
+    public ConcurrentQueue<string> Searches { get; } = new();
+
+    public Task<IReadOnlyList<PlaceSuggestion>> SearchAsync(string text, CancellationToken cancellationToken = default)
+    {
+        EnsureAvailable();
+        Searches.Enqueue(text);
+        return Task.FromResult<IReadOnlyList<PlaceSuggestion>>([new PlaceSuggestion("place-1", "Brasov", "Romania")]);
+    }
+
+    public Task<PlaceDetails?> GetDetailsAsync(string placeId, CancellationToken cancellationToken = default)
+    {
+        EnsureAvailable();
+        return Task.FromResult<PlaceDetails?>(placeId == "missing"
+            ? null
+            : new PlaceDetails(45.64, 25.58, "Brasov, Romania", "Brasov", "Romania", 1));
+    }
+
+    public Task<AddressLookup> LookUpAddressAsync(double latitude, double longitude, CancellationToken cancellationToken = default)
+    {
+        EnsureAvailable();
+        return Task.FromResult(new AddressLookup("Brasov", "Romania", "Strada Republicii, Brasov"));
+    }
+
+    private void EnsureAvailable()
+    {
+        if (!Available) throw new PlacesUnavailableException("Google said REQUEST_DENIED for key AIza-secret-detail");
     }
 }

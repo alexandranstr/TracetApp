@@ -3,8 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Polly;
 using Tracet.Application.Abstractions;
+using Tracet.Application.Common;
 using Tracet.Infrastructure.Ai;
 using Tracet.Infrastructure.Firebase;
+using Tracet.Infrastructure.Google;
 using Tracet.Infrastructure.Persistence;
 
 namespace Tracet.Infrastructure;
@@ -17,14 +19,16 @@ public static class HealthTags
 public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
-        this IServiceCollection services, string connectionString)
+        this IServiceCollection services, string connectionString, string storageBucket)
     {
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: [HealthTags.Ready]);
+        services.AddSingleton(new StorageSettings(storageBucket));
         services.AddSingleton<IIdentityProvider, FirebaseIdentityProvider>();
         services.AddSingleton<IFileStorage, FirebaseFileStorage>();
         services.AddAiModels();
+        services.AddGooglePlaces();
         return services;
     }
 
@@ -32,6 +36,20 @@ public static class DependencyInjection
     {
         using var scope = services.CreateScope();
         scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+    }
+
+    public static IServiceCollection AddGooglePlaces(this IServiceCollection services)
+    {
+        services.AddHttpClient<GooglePlacesProvider>(client => client.BaseAddress = new Uri(GooglePlacesProvider.BaseAddress))
+            .AddStandardResilienceHandler(options =>
+            {
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(15);
+                options.Retry.MaxRetryAttempts = 2;
+                options.Retry.Delay = TimeSpan.FromMilliseconds(200);
+            });
+        services.AddTransient<IPlacesProvider>(provider => provider.GetRequiredService<GooglePlacesProvider>());
+        return services;
     }
 
     private static void AddAiModels(this IServiceCollection services)

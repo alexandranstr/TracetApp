@@ -13,6 +13,11 @@ public static class WebApplicationExtensions
         app.Services.MigrateDatabase();
 
         app.UseExceptionHandler();
+        if (app.Environment.IsProduction() || app.Environment.IsStaging())
+        {
+            app.UseHsts();
+            app.UseHttpsRedirection();
+        }
         app.Use((context, next) =>
         {
             var headers = context.Response.Headers;

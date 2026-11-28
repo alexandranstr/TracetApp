@@ -7,7 +7,8 @@ using Tracet.Domain.Entities;
 
 namespace Tracet.Application.Messaging;
 
-public sealed class MessageService(IAppDbContext db, ISocialGraph socialGraph, IChatNotifier notifier) : IMessageService
+public sealed class MessageService(
+    IAppDbContext db, ISocialGraph socialGraph, IChatNotifier notifier, StorageSettings storage) : IMessageService
 {
     private const int DefaultHistorySize = 50;
     private const int MaxHistorySize = 200;
@@ -130,7 +131,7 @@ public sealed class MessageService(IAppDbContext db, ISocialGraph socialGraph, I
 
     public Task<Result<ChatMessage>> SendImageAsync(
         string userId, SendImageRequest request, CancellationToken cancellationToken = default) =>
-        MessagingRules.ValidateImage(request.ImageUrl, request.Text) is { } error
+        MessagingRules.ValidateImage(request.ImageUrl, request.Text, userId, storage) is { } error
             ? Task.FromResult<Result<ChatMessage>>(error)
             : SendAsync(
                 userId,

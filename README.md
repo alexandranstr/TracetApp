@@ -21,7 +21,7 @@
 | App | React Native 0.86, Expo SDK 57 (development build), TypeScript |
 | API | ASP.NET Core (.NET 10), Entity Framework Core, SQLite, SignalR |
 | Sign-in and photos | Firebase Authentication, Firebase Storage |
-| Maps | Google Maps, Google Places, OpenStreetMap (city outlines) |
+| Maps | Apple Maps (iOS), Google Maps (Android), Google Places through the API, OpenStreetMap (city outlines) |
 | AI | Google Gemini, Ollama (Tracey) |
 | Tests | xUnit (API), Jest (app), GitHub Actions |
 
@@ -85,17 +85,29 @@ Keep the repository outside folders synced by iCloud (such as Documents or Deskt
 | `serviceAccountKey.json` | `backend/data/` | Firebase Admin key, used by the API to delete accounts and photos. Server only, never put it in the app. |
 | `GoogleService-Info.plist` | `frontend/firebase/` | Firebase config for iOS |
 | `google-services.json` | `frontend/firebase/` | Firebase config for Android |
-| `.env` | `frontend/` | `EXPO_PUBLIC_API_URL` (your computer's network address, e.g. `http://192.168.1.8:5001`), `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` |
+| `.env` | `frontend/` | `EXPO_PUBLIC_API_URL` (your computer's network address, e.g. `http://192.168.1.8:5001`), `GOOGLE_MAPS_ANDROID_API_KEY` (map tiles on Android only), `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` |
 
 ### Run the API
 
 ```bash
 cd backend/Tracet.Api
 dotnet user-secrets set GeminiApiKey "<your-gemini-key>"
+dotnet user-secrets set GoogleMapsApiKey "<your-server-side-google-key>"
 dotnet run
 ```
 
-The API listens on `http://0.0.0.0:5001` and creates the SQLite database at `backend/data/tracet.db` on first start. Tracey needs Ollama running locally (`Ollama:BaseUrl`, default `http://localhost:11434`).
+`dotnet run` and Rider use the launch profile in `Properties/launchSettings.json`: development mode on `http://0.0.0.0:5001`. The API creates the SQLite database at `backend/data/tracet.db` on first start.
+
+`GoogleMapsApiKey` is the key for place search. The app never talks to Google Places itself; it asks the API, which adds this key. Create it in Google Cloud as a separate key, restricted to the Places API and the Geocoding API (add an IP restriction once the server has a fixed address). The key in the app (`GOOGLE_MAPS_ANDROID_API_KEY`) should only allow the Maps SDK for Android, restricted to the app's package name and signing certificate. Tracey needs Ollama running locally (`Ollama:BaseUrl`, default `http://localhost:11434`).
+
+### Run in production
+
+Without `ASPNETCORE_ENVIRONMENT` the API starts in production mode: it redirects plain HTTP to HTTPS and sends an HSTS header. Provide HTTPS one of two ways:
+
+- **Behind a reverse proxy or platform that ends TLS** (Azure App Service, Fly.io, nginx, Caddy): set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so the API trusts the proxy's `X-Forwarded-Proto`, and `ASPNETCORE_HTTPS_PORT=443` so redirects know where to go.
+- **Kestrel with a certificate:** set `ASPNETCORE_URLS=https://+:443` and `ASPNETCORE_Kestrel__Certificates__Default__Path` / `__Password`.
+
+Secrets come from environment variables instead of user-secrets: `GeminiApiKey`, `GoogleMapsApiKey`, `FIREBASE_SERVICE_ACCOUNT_KEY_PATH`, `DATABASE_CONNECTION_STRING`. Optionally `FIREBASE_PROJECT_ID` and `FIREBASE_STORAGE_BUCKET`: only photos stored in that bucket are accepted. Build the app with `EXPO_PUBLIC_API_URL` set to the `https://` address.
 
 ### Run the app
 

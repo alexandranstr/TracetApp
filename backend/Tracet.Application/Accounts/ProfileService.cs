@@ -18,8 +18,10 @@ public interface IProfileService
     Task<Result<ResolvedEmail>> ResolveEmailAsync(string username, CancellationToken cancellationToken = default);
 }
 
-public sealed class ProfileService(IAppDbContext db) : IProfileService
+public sealed class ProfileService(IAppDbContext db, StorageSettings storage) : IProfileService
 {
+    private const string ProfilePhotoFolder = "profiles";
+
     public async Task<UserProfile> SyncAsync(string userId, string? email, string? name, CancellationToken cancellationToken = default)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
@@ -54,6 +56,10 @@ public sealed class ProfileService(IAppDbContext db) : IProfileService
                 return Error.Validation("Username is already taken.");
             user.Username = username;
         }
+
+        if (!string.IsNullOrWhiteSpace(request.PhotoUrl)
+            && !StorageUrl.IsUserFile(request.PhotoUrl, storage, ProfilePhotoFolder, userId))
+            return Error.Validation("Profile photo must be uploaded to your own Tracet storage first.");
 
         if (!string.IsNullOrWhiteSpace(request.DisplayName))
             user.DisplayName = request.DisplayName.Trim();

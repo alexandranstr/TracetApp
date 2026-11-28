@@ -78,7 +78,7 @@ public class MessagingTests : IClassFixture<TracetApiFactory>
         var client = _api.ClientFor(alice);
 
         var text = await client.PostAsJsonAsync("/api/messages/send", new { conversationId, text = "hi" });
-        var image = await client.PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = MessagingTestData.FirebaseImageUrl });
+        var image = await client.PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = StorageTestData.ChatImage(alice) });
 
         Assert.Equal(HttpStatusCode.BadRequest, text.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, image.StatusCode);
@@ -97,15 +97,18 @@ public class MessagingTests : IClassFixture<TracetApiFactory>
     [Fact]
     public async Task Images_must_come_from_firebase_storage()
     {
-        var (alice, _, conversationId) = await _api.FriendsWithConversationAsync();
+        var (alice, bob, conversationId) = await _api.FriendsWithConversationAsync();
         var client = _api.ClientFor(alice);
 
-        var stored = await client.PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = MessagingTestData.FirebaseImageUrl });
+        var stored = await client.PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = StorageTestData.ChatImage(alice) });
         var external = await client.PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = "https://evil.example/track.gif" });
+        var otherBucket = await client.PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = StorageTestData.ChatImage(alice, bucket: "attacker-project.firebasestorage.app") });
+        var othersFolder = await client.PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = StorageTestData.ChatImage(bob) });
+        var pinFolder = await client.PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = StorageTestData.PinPhoto(alice) });
 
         Assert.Equal(HttpStatusCode.OK, stored.StatusCode);
         Assert.Equal("Photo", (await stored.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("text").GetString());
-        Assert.Equal(HttpStatusCode.BadRequest, external.StatusCode);
+        Assert.All(new[] { external, otherBucket, othersFolder, pinFolder }, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
     }
 
     [Fact]

@@ -9,7 +9,7 @@ public static class MessagingRules
     public const string DefaultTheme = "default";
     public const string DefaultMessageColor = "#FF2D55";
     public const string ImageFallbackText = "Photo";
-    private const string AllowedImageHost = "https://firebasestorage.googleapis.com/";
+    private const string ImageFolder = "chat";
 
     public static Error? ValidateText(string? text)
     {
@@ -20,9 +20,9 @@ public static class MessagingRules
         return null;
     }
 
-    public static Error? ValidateImage(string? imageUrl, string? caption)
+    public static Error? ValidateImage(string? imageUrl, string? caption, string senderId, StorageSettings storage)
     {
-        if (string.IsNullOrWhiteSpace(imageUrl) || !imageUrl.StartsWith(AllowedImageHost, StringComparison.Ordinal))
+        if (!StorageUrl.IsUserFile(imageUrl, storage, ImageFolder, senderId))
             return Error.Validation("Image must be uploaded to Tracet storage first.");
         return caption?.Trim().Length > MaxTextLength
             ? Error.Validation($"Message is too long. Maximum {MaxTextLength} characters.")
