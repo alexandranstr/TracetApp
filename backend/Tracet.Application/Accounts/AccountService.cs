@@ -9,10 +9,39 @@ namespace Tracet.Application.Accounts;
 public interface IAccountService
 {
     Task<Result> DeleteAsync(string userId, CancellationToken cancellationToken = default);
+
+    Task<Result<UsernameSignIn>> SignInWithUsernameAsync(string username, string password, CancellationToken cancellationToken = default);
 }
 
 public sealed class AccountService(IAppDbContext db, IFileStorage storage, IIdentityProvider identity) : IAccountService
 {
+    // One message for an unknown username and a wrong password, so the answer never reveals which usernames exist.
+    private static readonly Error InvalidCredentials = Error.Unauthorized("Invalid username or password.");
+
+    public async Task<Result<UsernameSignIn>> SignInWithUsernameAsync(
+        string username, string password, CancellationToken cancellationToken = default)
+    {
+        var normalized = Usernames.Normalize(username);
+        var account = await db.Users
+            .Where(u => u.Username.ToLower() == normalized)
+            .Select(u => new { u.Id, u.Email })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (account is null || string.IsNullOrEmpty(account.Email))
+            return InvalidCredentials;
+
+        try
+        {
+            var userId = await identity.SignInWithPasswordAsync(account.Email, password, cancellationToken);
+            return userId == account.Id
+                ? new UsernameSignIn(await identity.CreateSignInTokenAsync(userId, cancellationToken))
+                : InvalidCredentials;
+        }
+        catch (IdentityUnavailableException)
+        {
+            return Error.Unavailable("Signing in with a username is unavailable right now. Please try again or use your email.");
+        }
+    }
+
     public async Task<Result> DeleteAsync(string userId, CancellationToken cancellationToken = default)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);

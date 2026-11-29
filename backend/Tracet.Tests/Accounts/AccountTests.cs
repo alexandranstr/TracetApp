@@ -90,19 +90,6 @@ public class AccountTests : IClassFixture<TracetApiFactory>
     }
 
     [Fact]
-    public async Task Username_resolves_to_the_email()
-    {
-        var target = await _api.CreateUserAsync("findme");
-        var client = _api.ClientFor(await _api.CreateUserAsync("seeker"));
-
-        var found = await client.GetJsonAsync($"/api/auth/resolve-email?username=@{target.ToLowerInvariant()}");
-        var missing = await client.GetAsync("/api/auth/resolve-email?username=nobody-here");
-
-        Assert.Equal($"{target}@test.local", found.GetProperty("email").GetString());
-        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-    }
-
-    [Fact]
     public async Task Deleting_an_account_removes_all_of_its_data_and_files()
     {
         var (alice, bob, conversationId) = await _api.FriendsWithConversationAsync();

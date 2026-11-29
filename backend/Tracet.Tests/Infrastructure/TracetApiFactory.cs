@@ -37,7 +37,9 @@ public class TracetApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(EnvironmentName);
-        builder.ConfigureServices(services => services.AddTransient<IStartupFilter, ThrowingEndpointFilter>());
+        builder.ConfigureServices(services => services
+            .AddTransient<IStartupFilter, ThrowingEndpointFilter>()
+            .AddTransient<IStartupFilter, TestClientIpFilter>());
 
         builder.ConfigureTestServices(services =>
         {
@@ -73,6 +75,13 @@ public class TracetApiFactory : WebApplicationFactory<Program>
     }
 
     public HttpClient AnonymousClient() => CreateClient();
+
+    public HttpClient AnonymousClientFrom(string ipAddress)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add(TestClientIpFilter.Header, ipAddress);
+        return client;
+    }
 
     public HubConnection HubFor(string userId)
     {
@@ -117,5 +126,22 @@ public sealed class ThrowingEndpointFilter : IStartupFilter
     {
         next(app);
         app.Map(Path, branch => branch.Run(_ => throw new InvalidOperationException(Secret)));
+    };
+}
+
+// Rate limits key anonymous callers by IP; each test picks its own address so tests do not share a limit.
+public sealed class TestClientIpFilter : IStartupFilter
+{
+    public const string Header = "X-Test-Client-IP";
+
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+    {
+        app.Use((context, nextMiddleware) =>
+        {
+            if (context.Request.Headers.TryGetValue(Header, out var value) && System.Net.IPAddress.TryParse(value, out var address))
+                context.Connection.RemoteIpAddress = address;
+            return nextMiddleware();
+        });
+        next(app);
     };
 }

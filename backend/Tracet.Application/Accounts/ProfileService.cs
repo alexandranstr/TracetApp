@@ -15,7 +15,6 @@ public interface IProfileService
 
     Task<Result<TwoFactorStatus>> SetTwoFactorAsync(string userId, bool enable, CancellationToken cancellationToken = default);
 
-    Task<Result<ResolvedEmail>> ResolveEmailAsync(string username, CancellationToken cancellationToken = default);
 }
 
 public sealed class ProfileService(IAppDbContext db, StorageSettings storage) : IProfileService
@@ -88,20 +87,6 @@ public sealed class ProfileService(IAppDbContext db, StorageSettings storage) : 
         user.IsTwoFactorEnabled = enable;
         await db.SaveChangesAsync(cancellationToken);
         return new TwoFactorStatus(user.IsTwoFactorEnabled);
-    }
-
-    public async Task<Result<ResolvedEmail>> ResolveEmailAsync(string username, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(username))
-            return Error.Validation("Username required.");
-
-        var normalized = Usernames.Normalize(username);
-        var email = await db.Users
-            .Where(u => u.Username.ToLower() == normalized)
-            .Select(u => u.Email)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return string.IsNullOrEmpty(email) ? Error.NotFound("User not found.") : new ResolvedEmail(email);
     }
 
     private Task<User?> FindAsync(string userId, CancellationToken cancellationToken) =>

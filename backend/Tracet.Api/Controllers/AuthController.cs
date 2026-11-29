@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Tracet.Application.Accounts;
@@ -24,9 +25,10 @@ public class AuthController(IProfileService profiles, IAccountService accounts) 
     public async Task<IActionResult> ToggleTwoFactor(ToggleTwoFactorRequest request, CancellationToken cancellationToken) =>
         Respond(await profiles.SetTwoFactorAsync(CurrentUserId, request.Enable, cancellationToken));
 
-    [HttpGet("resolve-email")]
-    public async Task<IActionResult> ResolveEmail([FromQuery] string? username, CancellationToken cancellationToken) =>
-        Respond(await profiles.ResolveEmailAsync(username ?? string.Empty, cancellationToken));
+    [AllowAnonymous]
+    [HttpPost("username-sign-in")]
+    public async Task<IActionResult> SignInWithUsername(UsernameSignInRequest request, CancellationToken cancellationToken) =>
+        Respond(await accounts.SignInWithUsernameAsync(request.Username!, request.Password!, cancellationToken));
 
     [HttpDelete("account")]
     public async Task<IActionResult> DeleteAccount(CancellationToken cancellationToken) =>

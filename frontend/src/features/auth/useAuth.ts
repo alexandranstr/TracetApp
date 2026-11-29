@@ -3,6 +3,7 @@ import {
     getAuth,
     GoogleAuthProvider,
     signInWithCredential,
+    signInWithCustomToken,
     signInWithEmailAndPassword,
 } from '@react-native-firebase/auth';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
@@ -21,22 +22,26 @@ async function syncSession(firebaseUserId: string): Promise<UserProfile> {
     return profile;
 }
 
-async function emailFor(identifier: string): Promise<string> {
-    if (EMAIL.test(identifier)) return identifier;
+// The server checks a username and password and answers with a one-time Firebase token; the email never reaches the app.
+async function signInWithUsername(username: string, password: string) {
     try {
-        return (await authApi.resolveEmail(identifier.replace(/^@/, ''))).email;
+        const { customToken } = await authApi.signInWithUsername(username, password);
+        return await signInWithCustomToken(getAuth(), customToken);
     } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
         throw new Error(
-            error instanceof ApiError && error.status === 404
-                ? 'No account uses that username.'
-                : 'Could not look up that username. Please try again.'
+            error.status === 401 ? 'Invalid username or password.'
+            : error.status === 429 ? 'Too many attempts. Please wait a minute and try again.'
+            : error.message
         );
     }
 }
 
 async function signIn(identifier: string, password: string) {
-    const email = await emailFor(identifier.trim());
-    const { user } = await signInWithEmailAndPassword(getAuth(), email, password);
+    const login = identifier.trim();
+    const { user } = EMAIL.test(login)
+        ? await signInWithEmailAndPassword(getAuth(), login, password)
+        : await signInWithUsername(login, password);
     return syncSession(user.uid);
 }
 

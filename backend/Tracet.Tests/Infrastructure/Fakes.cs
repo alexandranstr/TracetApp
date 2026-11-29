@@ -8,11 +8,23 @@ public sealed class FakeIdentityProvider : IIdentityProvider
 {
     public ConcurrentBag<string> DeletedUsers { get; } = [];
 
+    public ConcurrentDictionary<string, (string Password, string UserId)> Accounts { get; } = new();
+    public bool Available { get; set; } = true;
+
     public Task DeleteUserAsync(string userId, CancellationToken cancellationToken = default)
     {
         DeletedUsers.Add(userId);
         return Task.CompletedTask;
     }
+
+    public Task<string?> SignInWithPasswordAsync(string email, string password, CancellationToken cancellationToken = default)
+    {
+        if (!Available) throw new IdentityUnavailableException("Firebase said API key not valid AIza-secret-detail");
+        return Task.FromResult(Accounts.TryGetValue(email, out var account) && account.Password == password ? account.UserId : null);
+    }
+
+    public Task<string> CreateSignInTokenAsync(string userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult($"custom-token-for-{userId}");
 }
 
 public sealed class FakeFileStorage : IFileStorage

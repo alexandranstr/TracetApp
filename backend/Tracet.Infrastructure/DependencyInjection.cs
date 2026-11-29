@@ -25,7 +25,12 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: [HealthTags.Ready]);
         services.AddSingleton(new StorageSettings(storageBucket));
-        services.AddSingleton<IIdentityProvider, FirebaseIdentityProvider>();
+        services.AddHttpClient<FirebaseIdentityProvider>(client =>
+        {
+            client.BaseAddress = new Uri(FirebaseIdentityProvider.BaseAddress);
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        services.AddTransient<IIdentityProvider>(provider => provider.GetRequiredService<FirebaseIdentityProvider>());
         services.AddSingleton<IFileStorage, FirebaseFileStorage>();
         services.AddAiModels();
         services.AddGooglePlaces();

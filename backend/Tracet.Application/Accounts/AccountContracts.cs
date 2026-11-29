@@ -14,7 +14,11 @@ public sealed record ToggleTwoFactorRequest(bool Enable);
 
 public sealed record TwoFactorStatus(bool IsTwoFactorEnabled);
 
-public sealed record ResolvedEmail(string Email);
+public sealed record UsernameSignInRequest(
+    [Required(ErrorMessage = "Username is required."), StringLength(64, ErrorMessage = "Username is too long.")] string? Username,
+    [Required(ErrorMessage = "Password is required."), StringLength(128, ErrorMessage = "Password is too long.")] string? Password);
+
+public sealed record UsernameSignIn(string CustomToken);
 
 public sealed record UserProfile(
     string Id,
