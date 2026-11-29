@@ -13,6 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.alexandranstr.frontend',
+    appleTeamId: '56PX722HJD',
     googleServicesFile: './firebase/GoogleService-Info.plist',
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
@@ -28,10 +29,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY },
     },
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#16171E',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
-      monochromeImage: './assets/android-icon-monochrome.png',
     },
   },
   web: {
