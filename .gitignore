@@ -347,3 +347,6 @@ google-services.json
 
 # Local backend data: database and Firebase key
 backend/data/
+
+# macOS
+.DS_Store

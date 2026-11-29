@@ -20,12 +20,13 @@ public sealed class GeminiModel(HttpClient http, IConfiguration configuration) :
             throw new AiUnavailableException("Gemini API key is not configured.");
 
         var contents = prompt.Conversation
-            .Select(turn => new { role = turn.FromUser ? "user" : "model", parts = new[] { new { text = turn.Text } } })
-            .Prepend(new { role = "user", parts = new[] { new { text = prompt.SystemPrompt } } });
+            .SkipWhile(turn => !turn.FromUser)
+            .Select(turn => new { role = turn.FromUser ? "user" : "model", parts = new[] { new { text = turn.Text } } });
+        var systemInstruction = new { parts = new[] { new { text = prompt.SystemPrompt } } };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"models/{ModelName}:generateContent")
         {
-            Content = JsonContent.Create(new { contents })
+            Content = JsonContent.Create(new { systemInstruction, contents })
         };
         request.Headers.Add("x-goog-api-key", apiKey);
 
