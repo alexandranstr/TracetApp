@@ -20,6 +20,8 @@ public interface IMessageService
 
     Task<Result> MarkMessageReadAsync(string userId, MarkMessageReadRequest request, CancellationToken cancellationToken = default);
 
+    Task<Result<ChatMessage>> SendPinAsync(string userId, SendPinRequest request, CancellationToken cancellationToken = default);
+
     Task<bool> IsParticipantAsync(string userId, int conversationId, CancellationToken cancellationToken = default);
 
     Task<bool> CanMessageAsync(string userId, int conversationId, CancellationToken cancellationToken = default);

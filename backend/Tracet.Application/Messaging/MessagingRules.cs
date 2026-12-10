@@ -9,6 +9,7 @@ public static class MessagingRules
     public const string DefaultTheme = "default";
     public const string DefaultMessageColor = "#FF2D55";
     public const string ImageFallbackText = "Photo";
+    public const string SharedPinFallbackText = "Shared a pin";
     private const string ImageFolder = "chat";
 
     public static Error? ValidateText(string? text)
@@ -19,6 +20,11 @@ public static class MessagingRules
             return Error.Validation($"Message is too long. Maximum {MaxTextLength} characters.");
         return null;
     }
+
+    public static Error? ValidateCaption(string? caption) =>
+        caption?.Trim().Length > MaxTextLength
+            ? Error.Validation($"Message is too long. Maximum {MaxTextLength} characters.")
+            : null;
 
     public static Error? ValidateImage(string? imageUrl, string? caption, string senderId, StorageSettings storage)
     {

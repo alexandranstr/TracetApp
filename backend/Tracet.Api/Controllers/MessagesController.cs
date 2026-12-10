@@ -31,6 +31,10 @@ public class MessagesController(IMessageService messages) : ApiController
     public async Task<IActionResult> SendImage(SendImageRequest request, CancellationToken cancellationToken) =>
         Respond(await messages.SendImageAsync(CurrentUserId, request, cancellationToken));
 
+    [HttpPost("send-pin")]
+    public async Task<IActionResult> SendPin(SendPinRequest request, CancellationToken cancellationToken) =>
+        Respond(await messages.SendPinAsync(CurrentUserId, request, cancellationToken));
+
     [HttpPost("update-theme")]
     public async Task<IActionResult> UpdateTheme(UpdateThemeRequest request, CancellationToken cancellationToken) =>
         Respond(await messages.UpdateThemeAsync(CurrentUserId, request, cancellationToken));

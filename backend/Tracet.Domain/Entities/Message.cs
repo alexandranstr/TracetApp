@@ -11,6 +11,7 @@ public class Message
 
     public string Text { get; set; } = string.Empty;
     public string? ImageUrl { get; set; }
+    public int? PinId { get; set; }
     public bool IsRead { get; set; } = false;
     public DateTime SentAt { get; set; } = DateTime.UtcNow;
 }

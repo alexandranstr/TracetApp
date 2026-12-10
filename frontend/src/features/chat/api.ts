@@ -11,6 +11,8 @@ export const chatApi = {
         api.post<ChatMessage>('/api/messages/send', { conversationId, text }),
     sendImage: (conversationId: number, imageUrl: string, text: string) =>
         api.post<ChatMessage>('/api/messages/send-image', { conversationId, imageUrl, text }),
+    sendPin: (conversationId: number, pinId: number, text?: string) =>
+        api.post<ChatMessage>('/api/messages/send-pin', { conversationId, pinId, text }),
     updateTheme: (conversationId: number, theme: string, messageColor: string) =>
         api.post('/api/messages/update-theme', { conversationId, theme, messageColor }),
     markConversationRead: (conversationId: number) =>

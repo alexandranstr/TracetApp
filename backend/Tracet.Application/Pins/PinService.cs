@@ -142,10 +142,8 @@ public sealed class PinService(
     private IQueryable<Pin> PinsWithDetails() =>
         db.Pins.Include(p => p.Location).Include(p => p.User);
 
-    private async Task<PinAudience> AudienceAsync(string userId, CancellationToken cancellationToken) =>
-        new(userId,
-            await socialGraph.GetFriendIdsAsync(userId, cancellationToken),
-            (await socialGraph.GetBlockRelationsAsync(userId, cancellationToken)).All);
+    private Task<PinAudience> AudienceAsync(string userId, CancellationToken cancellationToken) =>
+        socialGraph.PinAudienceAsync(userId, cancellationToken);
 
     private static async Task<PinsPage> ToPageAsync(
         IQueryable<Pin> query, PageRequest page, CancellationToken cancellationToken)

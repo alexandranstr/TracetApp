@@ -4,7 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import Photo from '../../../shared/components/Photo';
 import { resolveImageUri } from '../../../shared/imageUpload';
 import { dateLabel, messageTime } from '../format';
+import type { Pin } from '../../pins/types';
 import type { ChatMessage } from '../types';
+import SharedPinCard from './SharedPinCard';
 
 const PINK_ACCENT = '#FF2D55';
 
@@ -13,9 +15,10 @@ interface MessageListProps {
     currentUserId?: string | null;
     messageColor: string;
     onImagePress: (uri: string) => void;
+    onPinPress: (pin: Pin) => void;
 }
 
-export default function MessageList({ messages, currentUserId, messageColor, onImagePress }: MessageListProps) {
+export default function MessageList({ messages, currentUserId, messageColor, onImagePress, onPinPress }: MessageListProps) {
     let lastDateLabel = '';
 
     return (
@@ -32,6 +35,7 @@ export default function MessageList({ messages, currentUserId, messageColor, onI
                 const isMe = item.senderId === currentUserId;
                 const imageUri = resolveImageUri(item.imageUrl);
                 const isRead = item.isRead ?? false;
+                const sharesPin = !!item.pin || !!item.pinUnavailable;
 
                 return (
                     <React.Fragment key={item.id ? item.id.toString() : index.toString()}>
@@ -50,7 +54,8 @@ export default function MessageList({ messages, currentUserId, messageColor, onI
                                             <Photo uri={imageUri} style={styles.messageImage} contentFit="cover" />
                                         </TouchableOpacity>
                                     ) : null}
-                                    {item.text && item.text !== 'Photo' ? (
+                                    {sharesPin ? <SharedPinCard pin={item.pin} onPress={onPinPress} /> : null}
+                                    {item.text && item.text !== 'Photo' && !(sharesPin && item.text === 'Shared a pin') ? (
                                         <Text style={styles.messageText}>{item.text}</Text>
                                     ) : null}
                                     <View style={styles.bubbleFooter}>

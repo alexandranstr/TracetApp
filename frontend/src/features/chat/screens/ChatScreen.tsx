@@ -26,6 +26,8 @@ import FullImageModal from '../components/FullImageModal';
 import ImagePreviewModal from '../components/ImagePreviewModal';
 import MessageList from '../components/MessageList';
 import ThemePickerModal from '../components/ThemePickerModal';
+import PinDetailOverlay from '../../pins/components/PinDetailOverlay';
+import type { Pin } from '../../pins/types';
 
 const PINK_ACCENT = '#FF2D55';
 
@@ -47,6 +49,7 @@ export default function ChatScreen({ navigation, route }: ScreenProps<'ChatScree
     const [imageCaption, setImageCaption] = useState('');
     const [uploadingImage, setUploadingImage] = useState(false);
     const [viewingFullImage, setViewingFullImage] = useState<string | null>(null);
+    const [openPin, setOpenPin] = useState<Pin | null>(null);
     const [blockingUser, setBlockingUser] = useState(false);
 
     const scrollViewRef = useRef<ScrollView>(null);
@@ -226,6 +229,7 @@ export default function ChatScreen({ navigation, route }: ScreenProps<'ChatScree
                             currentUserId={currentUserId}
                             messageColor={messageColor}
                             onImagePress={setViewingFullImage}
+                            onPinPress={setOpenPin}
                         />
                     </ScrollView>
                 )}
@@ -261,6 +265,15 @@ export default function ChatScreen({ navigation, route }: ScreenProps<'ChatScree
             />
 
             <FullImageModal uri={viewingFullImage} onClose={() => setViewingFullImage(null)} />
+
+            <PinDetailOverlay
+                visible={openPin !== null}
+                pin={openPin}
+                currentUserId={currentUserId ?? ''}
+                onClose={() => setOpenPin(null)}
+                onPinDeleted={() => setOpenPin(null)}
+                onPinUpdated={setOpenPin}
+            />
 
             <ThemePickerModal
                 visible={isThemeModalVisible}

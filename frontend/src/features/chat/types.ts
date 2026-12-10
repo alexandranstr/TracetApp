@@ -1,3 +1,4 @@
+import type { Pin } from '../pins/types';
 import { Pagination } from '../../api/types';
 
 export interface ChatMessage {
@@ -8,6 +9,8 @@ export interface ChatMessage {
     imageUrl?: string | null;
     isRead: boolean;
     sentAt: string;
+    pin?: Pin | null;
+    pinUnavailable?: boolean;
 }
 
 export interface ConversationSummary {

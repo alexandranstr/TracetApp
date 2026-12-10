@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Tracet.Application.Abstractions;
 using Tracet.Application.Common;
 using Tracet.Application.Conversations;
+using Tracet.Application.Pins;
 using Tracet.Application.Social;
 using Tracet.Domain.Entities;
 
@@ -113,12 +114,15 @@ public sealed class MessageService(
             .Skip(skip)
             .Take(take)
             .ToListAsync(cancellationToken);
+        var pins = await VisiblePinsAsync(userId, newestFirst, cancellationToken);
 
         var conversation = access.Value;
         return new ConversationHistory(
             conversation.BackgroundTheme ?? MessagingRules.DefaultTheme,
             conversation.MessageColor ?? MessagingRules.DefaultMessageColor,
-            newestFirst.AsEnumerable().Reverse().Select(ToChatMessage).ToList(),
+            newestFirst.AsEnumerable().Reverse()
+                .Select(m => ToChatMessage(m, m.PinId is { } id ? pins.GetValueOrDefault(id) : null))
+                .ToList(),
             skip,
             take);
     }
@@ -139,6 +143,30 @@ public sealed class MessageService(
                 string.IsNullOrWhiteSpace(request.Text) ? MessagingRules.ImageFallbackText : request.Text.Trim(),
                 request.ImageUrl,
                 cancellationToken);
+
+    public async Task<Result<ChatMessage>> SendPinAsync(
+        string userId, SendPinRequest request, CancellationToken cancellationToken = default)
+    {
+        if (MessagingRules.ValidateCaption(request.Text) is { } error)
+            return error;
+
+        var access = await JoinedConversationAsync(userId, request.ConversationId, cancellationToken);
+        if (!access.IsSuccess)
+            return access.Error!;
+
+        var senderAudience = await socialGraph.PinAudienceAsync(userId, cancellationToken);
+        var receiverAudience = await socialGraph.PinAudienceAsync(access.Value.PartnerOf(userId), cancellationToken);
+        var pin = await db.Pins.Include(p => p.Location).Include(p => p.User)
+            .Where(p => p.Id == request.PinId)
+            .Where(PinQueries.VisibleTo(senderAudience))
+            .Where(PinQueries.VisibleTo(receiverAudience))
+            .FirstOrDefaultAsync(cancellationToken);
+        if (pin is null)
+            return Error.Validation("This pin can't be shared with this friend.");
+
+        var text = string.IsNullOrWhiteSpace(request.Text) ? MessagingRules.SharedPinFallbackText : request.Text.Trim();
+        return await SendAsync(userId, request.ConversationId, text, null, cancellationToken, pin);
+    }
 
     public async Task<Result<ThemeUpdated>> UpdateThemeAsync(
         string userId, UpdateThemeRequest request, CancellationToken cancellationToken = default)
@@ -207,7 +235,7 @@ public sealed class MessageService(
     }
 
     private async Task<Result<ChatMessage>> SendAsync(
-        string senderId, int conversationId, string text, string? imageUrl, CancellationToken cancellationToken)
+        string senderId, int conversationId, string text, string? imageUrl, CancellationToken cancellationToken, Pin? pin = null)
     {
         var access = await JoinedConversationAsync(senderId, conversationId, cancellationToken);
         if (!access.IsSuccess)
@@ -223,6 +251,7 @@ public sealed class MessageService(
             SenderId = senderId,
             Text = text,
             ImageUrl = imageUrl,
+            PinId = pin?.Id,
             IsRead = false,
             SentAt = DateTime.UtcNow
         }).Entity;
@@ -231,7 +260,7 @@ public sealed class MessageService(
         conversation.LastMessageAt = message.SentAt;
         await db.SaveChangesAsync(cancellationToken);
 
-        var sent = ToChatMessage(message);
+        var sent = ToChatMessage(message, pin?.ToResponse());
         await notifier.MessageSentAsync(sent, Participants(conversation), cancellationToken);
         return sent;
     }
@@ -257,12 +286,30 @@ public sealed class MessageService(
         _ => string.Empty
     };
 
-    private static ChatMessage ToChatMessage(Message message) => new(
+    // A shared pin is only shown while the viewer can still see it.
+    private async Task<Dictionary<int, PinResponse>> VisiblePinsAsync(
+        string viewerId, IReadOnlyCollection<Message> messages, CancellationToken cancellationToken)
+    {
+        var pinIds = messages.Where(m => m.PinId != null).Select(m => m.PinId!.Value).Distinct().ToList();
+        if (pinIds.Count == 0)
+            return [];
+
+        var audience = await socialGraph.PinAudienceAsync(viewerId, cancellationToken);
+        var pins = await db.Pins.Include(p => p.Location).Include(p => p.User)
+            .Where(p => pinIds.Contains(p.Id))
+            .Where(PinQueries.VisibleTo(audience))
+            .ToListAsync(cancellationToken);
+        return pins.ToDictionary(p => p.Id, p => p.ToResponse());
+    }
+
+    private static ChatMessage ToChatMessage(Message message, PinResponse? pin = null) => new(
         message.Id,
         message.ConversationId,
         message.SenderId,
         message.Text,
         message.ImageUrl,
         message.IsRead,
-        message.SentAt);
+        message.SentAt,
+        pin,
+        message.PinId != null && pin is null);
 }

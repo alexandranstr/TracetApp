@@ -1,3 +1,4 @@
+using Tracet.Application.Pins;
 using System.ComponentModel.DataAnnotations;
 using Tracet.Application.Common;
 
@@ -9,6 +10,8 @@ public sealed record SendMessageRequest(int ConversationId, string? Text);
 
 public sealed record SendImageRequest(int ConversationId, string? ImageUrl, string? Text);
 
+public sealed record SendPinRequest(int ConversationId, int PinId, string? Text);
+
 public sealed record UpdateThemeRequest(int ConversationId, string? Theme, string? MessageColor);
 
 public sealed record MarkConversationReadRequest(int ConversationId);
@@ -17,7 +20,16 @@ public sealed record MarkMessageReadRequest(int MessageId, int ConversationId);
 
 public sealed record ConversationStarted(int ConversationId, string? BackgroundTheme, string MessageColor);
 
-public sealed record ChatMessage(int Id, int ConversationId, string SenderId, string Text, string? ImageUrl, bool IsRead, DateTime SentAt);
+public sealed record ChatMessage(
+    int Id,
+    int ConversationId,
+    string SenderId,
+    string Text,
+    string? ImageUrl,
+    bool IsRead,
+    DateTime SentAt,
+    PinResponse? Pin = null,
+    bool PinUnavailable = false);
 
 public sealed record ConversationHistory(string BackgroundTheme, string MessageColor, IReadOnlyList<ChatMessage> Messages, int Skip, int Take);
 

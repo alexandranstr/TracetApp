@@ -16,6 +16,7 @@ import { useFonts, Caveat_700Bold } from '@expo-google-fonts/caveat';
 import { resolvedPhotoUris } from '../photos';
 import { Pin } from '../types';
 import { usePinActions } from '../usePinActions';
+import SharePinSheet from '../../chat/components/SharePinSheet';
 
 const { width } = Dimensions.get('window');
 const PINK_ACCENT = '#FF2D55';
@@ -47,6 +48,7 @@ export default function PinDetailOverlay({
 
     const [activeImageIndex, setActiveImageIndex] = useState(0);
     const [isLiked, setIsLiked] = useState(false);
+    const [sharing, setSharing] = useState(false);
 
     if (!pin) return null;
 
@@ -91,8 +93,14 @@ export default function PinDetailOverlay({
                             <Ionicons name="close" size={20} color="#FFFFFF" />
                         </TouchableOpacity>
 
+                        <View style={styles.ownerActions}>
+                        {!pin.isPrivate && (
+                            <TouchableOpacity style={styles.iconBtn} onPress={() => setSharing(true)}>
+                                <Ionicons name="paper-plane-outline" size={18} color="#FFFFFF" />
+                            </TouchableOpacity>
+                        )}
                         {isOwner && (
-                            <View style={styles.ownerActions}>
+                            <>
                                 <TouchableOpacity style={styles.toggleBtn} onPress={handleToggleVisibility}>
                                     <Ionicons
                                         name={pin.isPrivate ? 'lock-closed' : 'globe'}
@@ -107,8 +115,9 @@ export default function PinDetailOverlay({
                                 <TouchableOpacity style={[styles.iconBtn, styles.deleteBtn]} onPress={handleDelete}>
                                     <Ionicons name="trash" size={18} color="#FF3B30" />
                                 </TouchableOpacity>
-                            </View>
+                            </>
                         )}
+                        </View>
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -199,6 +208,7 @@ export default function PinDetailOverlay({
                     </ScrollView>
                 </View>
             </View>
+            <SharePinSheet visible={sharing} pin={pin} onClose={() => setSharing(false)} />
         </Modal>
     );
 }
