@@ -93,4 +93,35 @@ public class PinPhotoTests : IClassFixture<TracetApiFactory>
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Deleting_a_pin_deletes_its_photos_from_storage()
+    {
+        var alice = await _api.CreateUserAsync("alice");
+        var client = _api.ClientFor(alice);
+        var photo = StorageTestData.PinPhoto(alice, $"{Guid.NewGuid():N}.jpg");
+        var created = await client.PostAsJsonAsync("/api/pins", PinWithPhotos(Photos(photo)));
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        var deleted = await client.DeleteAsync($"/api/pins/{id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Contains((alice, photo), _api.Storage.DeletedFiles);
+    }
+
+    [Fact]
+    public async Task Photos_removed_from_a_pin_are_deleted_from_storage()
+    {
+        var alice = await _api.CreateUserAsync("alice");
+        var client = _api.ClientFor(alice);
+        var kept = StorageTestData.PinPhoto(alice, $"{Guid.NewGuid():N}.jpg");
+        var removed = StorageTestData.PinPhoto(alice, $"{Guid.NewGuid():N}.jpg");
+        var created = await client.PostAsJsonAsync("/api/pins", PinWithPhotos(Photos(kept, removed)));
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        await client.PutAsJsonAsync($"/api/pins/{id}", new { photoUrlsJson = Photos(kept) });
+
+        Assert.Contains((alice, removed), _api.Storage.DeletedFiles);
+        Assert.DoesNotContain((alice, kept), _api.Storage.DeletedFiles);
+    }
 }

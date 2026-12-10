@@ -10,7 +10,7 @@ using Tracet.Domain.Entities;
 namespace Tracet.Application.Pins;
 
 public sealed class PinService(
-    IAppDbContext db, ISocialGraph socialGraph, IPinStatisticsService statistics, StorageSettings storage) : IPinService
+    IAppDbContext db, ISocialGraph socialGraph, IPinStatisticsService statistics, StorageSettings storage, IFileStorage files) : IPinService
 {
     private const double SamePlaceTolerance = 0.0001;
 
@@ -92,6 +92,7 @@ public sealed class PinService(
             return owned.Error!;
 
         var pin = owned.Value;
+        var oldPhotos = JsonList.Parse<string>(pin.PhotoUrlsJson);
         pin.Title = request.Title?.Trim() ?? pin.Title;
         pin.JournalEntry = request.JournalEntry ?? pin.JournalEntry;
         pin.Category = string.IsNullOrEmpty(request.Category) ? pin.Category : request.Category;
@@ -101,6 +102,7 @@ public sealed class PinService(
 
         await db.SaveChangesAsync(cancellationToken);
         statistics.Invalidate(userId);
+        await DeletePhotosAsync(userId, oldPhotos.Except(JsonList.Parse<string>(pin.PhotoUrlsJson)), cancellationToken);
         return pin.ToResponse();
     }
 
@@ -122,10 +124,19 @@ public sealed class PinService(
         if (!owned.IsSuccess)
             return owned.Error!;
 
-        db.Pins.Remove(owned.Value);
+        var pin = owned.Value;
+        await PinTagCounts.ReleaseAsync(db, [pin], cancellationToken);
+        db.Pins.Remove(pin);
         await db.SaveChangesAsync(cancellationToken);
         statistics.Invalidate(userId);
+        await DeletePhotosAsync(userId, JsonList.Parse<string>(pin.PhotoUrlsJson), cancellationToken);
         return Result.Success();
+    }
+
+    private async Task DeletePhotosAsync(string userId, IEnumerable<string> urls, CancellationToken cancellationToken)
+    {
+        foreach (var url in urls.Where(u => !string.IsNullOrWhiteSpace(u)).Distinct())
+            await files.DeleteUserFileAsync(userId, url, cancellationToken);
     }
 
     private IQueryable<Pin> PinsWithDetails() =>

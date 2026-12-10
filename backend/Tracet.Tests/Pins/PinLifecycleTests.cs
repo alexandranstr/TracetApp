@@ -140,4 +140,24 @@ public class PinLifecycleTests : IClassFixture<TracetApiFactory>
         Assert.Equal(6, after.GetProperty("citiesVisited").GetInt32());
         Assert.Equal(5, after.GetProperty("topCountries").GetArrayLength());
     }
+
+    [Fact]
+    public async Task Deleting_pins_lowers_their_places_tag_counts()
+    {
+        var placeId = $"place-{Guid.NewGuid():N}";
+        var first = _api.ClientFor(await _api.CreateUserAsync("first"));
+        var second = _api.ClientFor(await _api.CreateUserAsync("second"));
+        var a = await first.CreatePinAsync(PinTestData.NewPin(googlePlaceId: placeId, tagsVectorJson: "[1,2]"));
+        var b = await second.CreatePinAsync(PinTestData.NewPin(googlePlaceId: placeId, tagsVectorJson: "[1]"));
+        var locationId = a.GetProperty("location").GetProperty("id").GetInt32();
+        Task<Dictionary<int, int>> Counts() => _api.WithDbAsync(db => db.LocationTags
+            .Where(lt => lt.LocationId == locationId).ToDictionaryAsync(lt => lt.TagId, lt => lt.TagCount));
+
+        await first.DeleteAsync($"/api/pins/{a.GetProperty("id").GetInt32()}");
+        var afterFirst = await Counts();
+        await second.DeleteAsync($"/api/pins/{b.GetProperty("id").GetInt32()}");
+
+        Assert.Equal(new Dictionary<int, int> { [1] = 1 }, afterFirst);
+        Assert.Empty(await Counts());
+    }
 }

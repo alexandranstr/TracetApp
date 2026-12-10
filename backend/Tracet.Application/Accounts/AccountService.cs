@@ -3,6 +3,7 @@ using Tracet.Application.Abstractions;
 using Tracet.Application.Common;
 using Tracet.Application.Conversations;
 using Tracet.Application.Friendships;
+using Tracet.Application.Pins;
 
 namespace Tracet.Application.Accounts;
 
@@ -57,6 +58,7 @@ public sealed class AccountService(IAppDbContext db, IFileStorage storage, IIden
             .Distinct()
             .ToList();
 
+        await PinTagCounts.ReleaseAsync(db, pins, cancellationToken);
         db.AIChatHistories.RemoveRange(db.AIChatHistories.Where(h => h.UserId == userId));
         db.Pins.RemoveRange(pins);
         db.Messages.RemoveRange(sentMessages);

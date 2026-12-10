@@ -138,4 +138,22 @@ public class AccountTests : IClassFixture<TracetApiFactory>
         Assert.Contains((alice, ownPhoto), _api.Storage.DeletedFiles);
         Assert.Contains((alice, ownChatImage), _api.Storage.DeletedFiles);
     }
+
+    [Fact]
+    public async Task Deleting_an_account_lowers_the_tag_counts_of_its_places()
+    {
+        var placeId = $"place-{Guid.NewGuid():N}";
+        var leaving = await _api.CreateUserAsync("leaving");
+        var staying = _api.ClientFor(await _api.CreateUserAsync("staying"));
+        var pin = await _api.ClientFor(leaving).CreatePinAsync(PinTestData.NewPin(googlePlaceId: placeId, tagsVectorJson: "[1,2]"));
+        await staying.CreatePinAsync(PinTestData.NewPin(googlePlaceId: placeId, tagsVectorJson: "[1]"));
+        var locationId = pin.GetProperty("location").GetProperty("id").GetInt32();
+
+        var response = await _api.ClientFor(leaving).DeleteAsync("/api/auth/account");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var counts = await _api.WithDbAsync(db => db.LocationTags
+            .Where(lt => lt.LocationId == locationId).ToDictionaryAsync(lt => lt.TagId, lt => lt.TagCount));
+        Assert.Equal(new Dictionary<int, int> { [1] = 1 }, counts);
+    }
 }
