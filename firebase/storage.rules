@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Each signed-in user may write only inside their own folder: profiles/<uid>/, pins/<uid>/ or chat/<uid>/.
+// The API deletes files with the admin key, which these rules do not limit.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{folder}/{userId}/{fileName} {
+      allow read: if request.auth != null;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && folder in ['profiles', 'pins', 'chat']
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
