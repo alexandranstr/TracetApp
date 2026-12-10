@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Modal,
     View,
@@ -11,49 +11,24 @@ import {
     Switch,
     Alert,
     ActivityIndicator,
-    Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Photo from '../../../shared/components/Photo';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system/legacy';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { getAuth } from '@react-native-firebase/auth';
 import { CreatePinRequest, Pin } from '../types';
 import { usePinActions } from '../usePinActions';
 import { usePinOptions } from '../usePinOptions';
-import { imagePickerOptions, processAndUploadImage, isFirebaseUrl, resolveImageUri } from '../../../shared/imageUpload';
+import { imagePickerOptions, processAndUploadImage } from '../../../shared/imageUpload';
+import CategoryPicker from './createPin/CategoryPicker';
+import PhotoStrip from './createPin/PhotoStrip';
+import TagPicker from './createPin/TagPicker';
+import VisitDatePicker from './createPin/VisitDatePicker';
 
 const PINK_ACCENT = '#FF2D55';
 const PURPLE_ACCENT = '#AF52DE';
 const DARK_BG = '#121212';
 const CARD_BG = '#1C1C1E';
 const TEXT_MUTED = '#8E8E93';
-
-const CATEGORY_MAP: Record<string, { icon: React.ComponentProps<typeof Ionicons>['name']; color: string }> = {
-    'General':     { icon: 'earth-outline',    color: '#8E8E93' },
-    'Cafe':        { icon: 'cafe-outline',     color: '#A0522D' },
-    'Restaurant':  { icon: 'restaurant-outline', color: '#FF9500' },
-    'Museum':      { icon: 'library-outline',   color: '#5AC8FA' },
-    'Park':        { icon: 'leaf-outline',     color: '#34C759' },
-    'Hotel':       { icon: 'bed-outline',      color: '#AF52DE' },
-    'Attraction':  { icon: 'flame-outline',    color: '#FF2D55' },
-    'Shop':        { icon: 'cart-outline',     color: '#FFD60A' },
-    'Transport':   { icon: 'bus-outline',      color: '#007AFF' },
-    'Nature':      { icon: 'flower-outline',   color: '#30D158' },
-    'Nightlife':   { icon: 'wine-outline',     color: '#FF375F' },
-    'Sports':      { icon: 'fitness-outline',  color: '#64D2FF' },
-    'Shopping':    { icon: 'shirt-outline',    color: '#FF9500' },
-    'Accommodation': { icon: 'home-outline',   color: '#30B0C7' },
-    'Landmark':    { icon: 'compass-outline',  color: '#FFD60A' },
-};
-
-
-interface CategoryItem {
-    name: string;
-    icon: React.ComponentProps<typeof Ionicons>['name'];
-    color: string;
-}
 
 export interface LocationData {
     id?: number;
@@ -94,15 +69,6 @@ export default function CreatePinOverlay({
 
     const { create } = usePinActions();
     const { tags: availableTags, categories } = usePinOptions(visible);
-    const availableCategories = useMemo<CategoryItem[]>(
-        () =>
-            categories.map((name) => ({
-                name,
-                icon: CATEGORY_MAP[name]?.icon || 'pricetag-outline',
-                color: CATEGORY_MAP[name]?.color || '#8E8E93',
-            })),
-        [categories]
-    );
     const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
 
     const [selectedCategory, setSelectedCategory] = useState<string>('General');
@@ -280,55 +246,15 @@ export default function CreatePinOverlay({
                     />
 
                     <Text style={styles.sectionTitle}>Category</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesScrollView}>
-                        {availableCategories.map((cat) => {
-                            const isSelected = selectedCategory === cat.name;
-                            return (
-                                <TouchableOpacity
-                                    key={cat.name}
-                                    style={[styles.categoryChip, isSelected && styles.activeCategoryChip, isSelected && { borderColor: cat.color }]}
-                                    onPress={() => setSelectedCategory(cat.name)}
-                                >
-                                    <Ionicons name={cat.icon} size={18} color={isSelected ? cat.color : TEXT_MUTED} />
-                                    <Text style={[styles.categoryChipText, isSelected && { color: cat.color }]}>
-                                        {cat.name}
-                                    </Text>
-                                </TouchableOpacity>
-                            );
-                        })}
-                    </ScrollView>
+                    <CategoryPicker categories={categories} selected={selectedCategory} onSelect={setSelectedCategory} />
 
                     <Text style={styles.sectionTitle}>Photos</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photosScrollView}>
-                        {photoUrls.map((uri, index) => {
-                            const resolvedUri = resolveImageUri(uri);
-                            return (
-                                <View key={`${uri}-${index}`} style={styles.photoContainer}>
-                                    <Photo uri={resolvedUri || uri} style={styles.photoThumbnail} />
-                                    <TouchableOpacity
-                                        style={styles.removePhotoButton}
-                                        onPress={() => handleRemovePhoto(index)}
-                                        activeOpacity={0.8}
-                                    >
-                                        <Ionicons name="close-circle-sharp" size={22} color={PINK_ACCENT} />
-                                    </TouchableOpacity>
-                                </View>
-                            );
-                        })}
-                        <TouchableOpacity style={styles.addPhotoButton} onPress={handlePickPhotos} disabled={uploadingPhotos}>
-                            {uploadingPhotos ? (
-                                <View style={{ alignItems: 'center' }}>
-                                    <ActivityIndicator size="small" color={PINK_ACCENT} />
-                                    <Text style={styles.addPhotoText}>Uploading...</Text>
-                                </View>
-                            ) : (
-                                <>
-                                    <Ionicons name="camera-outline" size={26} color={PINK_ACCENT} />
-                                    <Text style={styles.addPhotoText}>Add Photo</Text>
-                                </>
-                            )}
-                        </TouchableOpacity>
-                    </ScrollView>
+                    <PhotoStrip
+                        photoUrls={photoUrls}
+                        uploading={uploadingPhotos}
+                        onAdd={handlePickPhotos}
+                        onRemove={handleRemovePhoto}
+                    />
 
                     <Text style={styles.sectionTitle}>Rating</Text>
                     <View style={styles.ratingRow}>
@@ -345,60 +271,17 @@ export default function CreatePinOverlay({
                     </View>
 
                     <Text style={styles.sectionTitle}>Visited Date</Text>
-                    <TouchableOpacity
-                        style={styles.datePickerButton}
-                        onPress={() => setShowDatePicker((prev) => !prev)}
-                        activeOpacity={0.8}
-                    >
-                        <Ionicons name="calendar-outline" size={20} color={PINK_ACCENT} />
-                        <Text style={styles.datePickerText}>{visitedAt.toLocaleDateString()}</Text>
-                    </TouchableOpacity>
-
-                    {showDatePicker && (
-                        <View style={styles.datePickerContainer}>
-                            <DateTimePicker
-                                value={visitedAt}
-                                mode="date"
-                                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                                textColor="#FFFFFF"
-                                themeVariant="dark"
-                                onChange={(event, date) => {
-                                    if (Platform.OS === 'android') {
-                                        setShowDatePicker(false);
-                                    }
-                                    if (date) setVisitedAt(date);
-                                }}
-                            />
-                            {Platform.OS === 'ios' && (
-                                <TouchableOpacity
-                                    style={styles.datePickerDoneButton}
-                                    onPress={() => setShowDatePicker(false)}
-                                >
-                                    <Text style={styles.datePickerDoneText}>Done</Text>
-                                </TouchableOpacity>
-                            )}
-                        </View>
-                    )}
+                    <VisitDatePicker
+                        value={visitedAt}
+                        onChange={setVisitedAt}
+                        open={showDatePicker}
+                        onOpenChange={setShowDatePicker}
+                    />
 
                     {availableTags.length > 0 && (
                         <>
                             <Text style={styles.sectionTitle}>Tags</Text>
-                            <View style={styles.tagsContainer}>
-                                {availableTags.map((tag) => {
-                                    const isSelected = selectedTagIds.includes(tag.id);
-                                    return (
-                                        <TouchableOpacity
-                                            key={tag.id}
-                                            style={[styles.tagChip, isSelected && styles.activeTagChip]}
-                                            onPress={() => toggleTag(tag.id)}
-                                        >
-                                            <Text style={[styles.tagChipText, isSelected && styles.activeTagChipText]}>
-                                                {tag.name}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </View>
+                            <TagPicker tags={availableTags} selectedIds={selectedTagIds} onToggle={toggleTag} />
                         </>
                     )}
 
@@ -471,92 +354,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: 'rgba(255,255,255,0.08)',
     },
-    photosScrollView: { flexDirection: 'row', marginVertical: 4 },
-    photoContainer: {
-        position: 'relative',
-        marginRight: 12,
-        paddingTop: 8,
-        paddingRight: 8,
-    },
-    photoThumbnail: { width: 88, height: 88, borderRadius: 12 },
-    removePhotoButton: {
-        position: 'absolute',
-        top: 0,
-        right: 0,
-        backgroundColor: DARK_BG,
-        borderRadius: 11,
-        zIndex: 10,
-    },
-    addPhotoButton: {
-        width: 88,
-        height: 88,
-        borderRadius: 12,
-        backgroundColor: CARD_BG,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.15)',
-        borderStyle: 'dashed',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginTop: 8,
-    },
-    addPhotoText: { color: PINK_ACCENT, fontSize: 12, fontWeight: '600', marginTop: 4 },
     ratingRow: { flexDirection: 'row', alignItems: 'center' },
-    tagsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    tagChip: {
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: 18,
-        backgroundColor: CARD_BG,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.08)',
-    },
-    activeTagChip: { backgroundColor: PINK_ACCENT, borderColor: PINK_ACCENT },
-    tagChipText: { fontSize: 13, color: '#FFFFFF' },
-    activeTagChipText: { fontWeight: '600', color: '#FFFFFF' },
-    categoriesScrollView: { flexDirection: 'row', marginVertical: 4 },
-    categoryChip: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: 20,
-        backgroundColor: CARD_BG,
-        borderWidth: 1.5,
-        borderColor: 'rgba(255,255,255,0.08)',
-        marginRight: 10,
-        gap: 6,
-    },
-    activeCategoryChip: {
-        backgroundColor: 'rgba(255,255,255,0.05)',
-    },
-    categoryChipText: { fontSize: 13, color: '#FFFFFF' },
-    datePickerButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: CARD_BG,
-        padding: 12,
-        borderRadius: 12,
-        gap: 10,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.08)',
-    },
-    datePickerText: { color: '#FFFFFF', fontSize: 15 },
-    datePickerContainer: {
-        backgroundColor: CARD_BG,
-        borderRadius: 12,
-        marginTop: 8,
-        padding: 12,
-    },
-    datePickerDoneButton: {
-        alignSelf: 'flex-end',
-        paddingVertical: 8,
-        paddingHorizontal: 16,
-    },
-    datePickerDoneText: {
-        color: PINK_ACCENT,
-        fontWeight: '700',
-        fontSize: 15,
-    },
     journalInput: {
         backgroundColor: CARD_BG,
         borderRadius: 12,
