@@ -22,6 +22,7 @@ public static class ApiServiceCollectionExtensions
 
     public static IServiceCollection AddTracetApi(this IServiceCollection services)
     {
+        services.AddHostedService<ProductionSettingsCheck>();
         services
             .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
             .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = context =>

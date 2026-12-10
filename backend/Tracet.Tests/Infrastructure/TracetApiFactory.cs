@@ -1,3 +1,4 @@
+using Tracet.Api.Extensions;
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -47,6 +48,8 @@ public class TracetApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection).AddInterceptors(Race));
+            foreach (var check in services.Where(d => d.ImplementationType == typeof(ProductionSettingsCheck)).ToList())
+                services.Remove(check);
             services.RemoveAll<IIdentityProvider>();
             services.RemoveAll<IFileStorage>();
             services.AddSingleton<IIdentityProvider>(Identity);
