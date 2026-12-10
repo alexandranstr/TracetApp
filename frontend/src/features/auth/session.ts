@@ -16,14 +16,17 @@ export const forgetProfile = () => AsyncStorage.removeItem(PROFILE_KEY);
 
 export const forgetEverything = () => AsyncStorage.clear();
 
+// The server decides; the cached profile is only used when the server cannot be reached.
 export async function hasCompletedOnboarding(): Promise<boolean> {
-    if (await AsyncStorage.getItem(PROFILE_KEY)) return true;
     try {
         const profile = await profileApi.get();
-        if (!profile.username) return false;
+        if (!profile.username) {
+            await forgetProfile();
+            return false;
+        }
         await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
         return true;
     } catch {
-        return false;
+        return (await AsyncStorage.getItem(PROFILE_KEY)) !== null;
     }
 }
