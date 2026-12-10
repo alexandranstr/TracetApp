@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
     StyleSheet,
     View,
@@ -6,26 +6,25 @@ import {
     TouchableOpacity,
     SafeAreaView,
     ScrollView,
-    TextInput,
     Alert,
     ActivityIndicator,
-    Modal,
     Linking,
     Clipboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Photo from '../../../shared/components/Photo';
 import * as ImagePicker from 'expo-image-picker';
-import CountryPicker, { Country, CountryCode } from 'react-native-country-picker-modal';
 import { useProfile } from '../useProfile';
-import { formatPhoneNumber, splitPhoneNumber } from '../phone';
 import { imagePickerOptions, resolveImageUri } from '../../../shared/imageUpload';
 import type { RootNavigation } from '../../../navigation/types';
 import { errorMessage } from '../../../shared/errors';
+import EditProfileModal from '../components/EditProfileModal';
+import PasswordModal from '../components/PasswordModal';
+import PhoneModal from '../components/PhoneModal';
+import { CARD_BG, DARK_BG, PINK_ACCENT } from '../components/ProfileSheet';
+import SupportModal from '../components/SupportModal';
 
-const PINK_ACCENT = '#FF2D55';
-const DARK_BG = '#1C1C1E';
-const CARD_BG = '#2C2C2E';
+const SUPPORT_EMAIL = 'alexandranistor735@yahoo.com';
 
 interface ProfileScreenProps {
     currentUserId: string | null;
@@ -43,54 +42,10 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
         signOut,
         deleteAccount,
     } = useProfile(currentUserId);
-    const [savingPhone, setSavingPhone] = useState(false);
-
     const [isPhoneModalVisible, setIsPhoneModalVisible] = useState(false);
-    const [countryCode, setCountryCode] = useState<CountryCode>('RO');
-    const [callingCode, setCallingCode] = useState('40');
-    const [rawPhoneNumber, setRawPhoneNumber] = useState('');
-
     const [isEditProfileVisible, setIsEditProfileVisible] = useState(false);
-    const [editDisplayName, setEditDisplayName] = useState('');
-    const [editUsername, setEditUsername] = useState('');
-    const [updatingProfile, setUpdatingProfile] = useState(false);
-
     const [isPasswordModalVisible, setIsPasswordModalVisible] = useState(false);
-    const [newPassword, setNewPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [showNewPassword, setShowNewPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    const [updatingPassword, setUpdatingPassword] = useState(false);
     const [isSupportModalVisible, setIsSupportModalVisible] = useState(false);
-
-    const handleOpenPhoneModal = () => {
-        setRawPhoneNumber(splitPhoneNumber(userData.phoneNumber || ''));
-        setIsPhoneModalVisible(true);
-    };
-
-    const onSelectCountry = (country: Country) => {
-        setCountryCode(country.cca2);
-        if (country.callingCode && country.callingCode.length > 0) {
-            setCallingCode(country.callingCode[0]);
-        }
-    };
-
-    const handleSavePhone = async () => {
-        const phoneNumber = formatPhoneNumber(rawPhoneNumber, callingCode);
-        if (!phoneNumber) {
-            Alert.alert('Invalid Input', 'Please enter a valid phone number.');
-            return;
-        }
-        try {
-            setSavingPhone(true);
-            await savePhone(phoneNumber);
-            setIsPhoneModalVisible(false);
-        } catch (error: unknown) {
-            Alert.alert('Error', errorMessage(error, 'Could not save the phone number.'));
-        } finally {
-            setSavingPhone(false);
-        }
-    };
 
     const handlePickImage = async () => {
         const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -113,26 +68,8 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
         }
     };
 
-    const handleUpdateProfile = async () => {
-        if (!editDisplayName.trim() || !editUsername.trim()) {
-            Alert.alert('Error', 'Display Name and Username cannot be empty.');
-            return;
-        }
-
-        try {
-            setUpdatingProfile(true);
-            await updateNames(editDisplayName.trim(), editUsername.trim());
-            setIsEditProfileVisible(false);
-            Alert.alert('Success', 'Profile updated successfully!');
-        } catch (error) {
-            Alert.alert('Error', error instanceof Error ? error.message : 'Could not update profile info.');
-        } finally {
-            setUpdatingProfile(false);
-        }
-    };
-
     const handleContactSupport = async () => {
-        const email = 'alexandranistor735@yahoo.com';
+        const email = SUPPORT_EMAIL;
         const subject = 'Support Request - Tracet App';
         const url = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
 
@@ -149,46 +86,9 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
     };
 
     const handleCopyEmail = () => {
-        Clipboard.setString('alexandranistor735@yahoo.com');
+        Clipboard.setString(SUPPORT_EMAIL);
         Alert.alert('Copied!', 'Support email address copied to clipboard.');
         setIsSupportModalVisible(false);
-    };
-
-    const validatePassword = (pwd: string) => {
-        const hasUpperCase = /[A-Z]/.test(pwd);
-        const hasNumber = /[0-9]/.test(pwd);
-        const isLongEnough = pwd.length >= 6;
-
-        if (!isLongEnough) return 'Password must be at least 6 characters long.';
-        if (!hasUpperCase) return 'Password must contain at least one uppercase letter (A-Z).';
-        if (!hasNumber) return 'Password must contain at least one number (0-9).';
-        return null;
-    };
-
-    const handleChangePassword = async () => {
-        const errorMsg = validatePassword(newPassword);
-        if (errorMsg) {
-            Alert.alert('Weak Password', errorMsg);
-            return;
-        }
-
-        if (newPassword !== confirmPassword) {
-            Alert.alert('Error', 'Passwords do not match.');
-            return;
-        }
-
-        try {
-            setUpdatingPassword(true);
-            await changePassword(newPassword);
-            Alert.alert('Success', 'Password updated successfully!');
-            setIsPasswordModalVisible(false);
-            setNewPassword('');
-            setConfirmPassword('');
-        } catch (error: unknown) {
-            Alert.alert('Error', errorMessage(error, 'Failed to update password.'));
-        } finally {
-            setUpdatingPassword(false);
-        }
     };
 
     const handleSignOut = async () => {
@@ -266,11 +166,7 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
                     <Text style={styles.displayName}>{userData.displayName}</Text>
                     <Text style={styles.username}>@{userData.username || 'username'}</Text>
 
-                    <TouchableOpacity style={styles.editProfileBtn} onPress={() => {
-                        setEditDisplayName(userData.displayName);
-                        setEditUsername(userData.username);
-                        setIsEditProfileVisible(true);
-                    }}>
+                    <TouchableOpacity style={styles.editProfileBtn} onPress={() => setIsEditProfileVisible(true)}>
                         <Text style={styles.editProfileBtnText}>Edit Profile</Text>
                     </TouchableOpacity>
                 </View>
@@ -296,7 +192,7 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
                                     : 'Not provided'}
                             </Text>
                         </View>
-                        <TouchableOpacity style={styles.saveBadge} onPress={handleOpenPhoneModal}>
+                        <TouchableOpacity style={styles.saveBadge} onPress={() => setIsPhoneModalVisible(true)}>
                             <Text style={styles.saveBadgeText}>
                                 {userData.phoneNumber && userData.phoneNumber.trim().length > 0 ? 'Change' : 'Add'}
                             </Text>
@@ -342,158 +238,33 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
                 </View>
             </ScrollView>
 
-            <Modal visible={isPhoneModalVisible} animationType="slide" transparent={true}>
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>
-                            {userData.phoneNumber && userData.phoneNumber.trim().length > 0
-                                ? 'Change Phone Number'
-                                : 'Add Phone Number'}
-                        </Text>
+            <PhoneModal
+                visible={isPhoneModalVisible}
+                currentPhone={userData.phoneNumber}
+                onSave={savePhone}
+                onClose={() => setIsPhoneModalVisible(false)}
+            />
 
-                        <Text style={styles.inputLabel}>Phone Number</Text>
+            <EditProfileModal
+                visible={isEditProfileVisible}
+                displayName={userData.displayName}
+                username={userData.username}
+                onSave={updateNames}
+                onClose={() => setIsEditProfileVisible(false)}
+            />
 
-                        <View style={styles.phoneInputRow}>
-                            <View style={styles.countryPickerBadge}>
-                                <CountryPicker
-                                    countryCode={countryCode}
-                                    withFilter
-                                    withFlag
-                                    withCallingCode
-                                    withCallingCodeButton
-                                    onSelect={onSelectCountry}
-                                    theme={{
-                                        backgroundColor: DARK_BG,
-                                        onBackgroundTextColor: '#FFFFFF',
-                                        fontSize: 16,
-                                        filterPlaceholderTextColor: '#8E8E93',
-                                        activeOpacity: 0.7,
-                                        itemHeight: 50,
-                                    }}
-                                />
-                            </View>
+            <PasswordModal
+                visible={isPasswordModalVisible}
+                onSave={changePassword}
+                onClose={() => setIsPasswordModalVisible(false)}
+            />
 
-                            <TextInput
-                                style={styles.phoneTextInput}
-                                placeholder="745 764 399"
-                                placeholderTextColor="#8E8E93"
-                                keyboardType="phone-pad"
-                                value={rawPhoneNumber}
-                                onChangeText={setRawPhoneNumber}
-                            />
-                        </View>
-
-                        <TouchableOpacity style={styles.primaryBtn} onPress={handleSavePhone} disabled={savingPhone}>
-                            {savingPhone ? (
-                                <ActivityIndicator size="small" color="#FFF" />
-                            ) : (
-                                <Text style={styles.primaryBtnText}>Save</Text>
-                            )}
-                        </TouchableOpacity>
-
-                        <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsPhoneModalVisible(false)}>
-                            <Text style={styles.cancelBtnText}>Cancel</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
-
-            <Modal visible={isEditProfileVisible} animationType="slide" transparent={true}>
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Edit Profile Info</Text>
-
-                        <Text style={styles.inputLabel}>Display Name</Text>
-                        <TextInput
-                            style={styles.modalInput}
-                            placeholder="Display Name"
-                            placeholderTextColor="#8E8E93"
-                            value={editDisplayName}
-                            onChangeText={setEditDisplayName}
-                        />
-
-                        <Text style={styles.inputLabel}>Username</Text>
-                        <TextInput
-                            style={styles.modalInput}
-                            placeholder="Username"
-                            placeholderTextColor="#8E8E93"
-                            autoCapitalize="none"
-                            value={editUsername}
-                            onChangeText={setEditUsername}
-                        />
-
-                        <TouchableOpacity style={styles.primaryBtn} onPress={handleUpdateProfile} disabled={updatingProfile}>
-                            <Text style={styles.primaryBtnText}>{updatingProfile ? 'Saving...' : 'Save Changes'}</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsEditProfileVisible(false)}>
-                            <Text style={styles.cancelBtnText}>Cancel</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
-
-            <Modal visible={isPasswordModalVisible} animationType="slide" transparent={true}>
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Change Password</Text>
-
-                        <View style={styles.passwordContainer}>
-                            <TextInput
-                                style={styles.passwordInput}
-                                placeholder="New Password"
-                                placeholderTextColor="#8E8E93"
-                                secureTextEntry={!showNewPassword}
-                                value={newPassword}
-                                onChangeText={setNewPassword}
-                            />
-                            <TouchableOpacity onPress={() => setShowNewPassword(!showNewPassword)}>
-                                <Ionicons name={showNewPassword ? "eye-off" : "eye"} size={20} color="#8E8E93" />
-                            </TouchableOpacity>
-                        </View>
-
-                        <View style={styles.passwordContainer}>
-                            <TextInput
-                                style={styles.passwordInput}
-                                placeholder="Confirm New Password"
-                                placeholderTextColor="#8E8E93"
-                                secureTextEntry={!showConfirmPassword}
-                                value={confirmPassword}
-                                onChangeText={setConfirmPassword}
-                            />
-                            <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-                                <Ionicons name={showConfirmPassword ? "eye-off" : "eye"} size={20} color="#8E8E93" />
-                            </TouchableOpacity>
-                        </View>
-
-                        <TouchableOpacity style={styles.primaryBtn} onPress={handleChangePassword} disabled={updatingPassword}>
-                            <Text style={styles.primaryBtnText}>{updatingPassword ? 'Updating...' : 'Update Password'}</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsPasswordModalVisible(false)}>
-                            <Text style={styles.cancelBtnText}>Cancel</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
-
-            <Modal visible={isSupportModalVisible} animationType="slide" transparent={true}>
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Contact Support</Text>
-                        <Text style={{ color: '#8E8E93', textAlign: 'center', marginBottom: 16 }}>
-                            For assistance, send an email to: alexandranistor735@yahoo.com
-                        </Text>
-                        <TouchableOpacity style={styles.primaryBtn} onPress={handleCopyEmail}>
-                            <Text style={styles.primaryBtnText}>Copy Email Address</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsSupportModalVisible(false)}>
-                            <Text style={styles.cancelBtnText}>Close</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
-
+            <SupportModal
+                visible={isSupportModalVisible}
+                email={SUPPORT_EMAIL}
+                onCopy={handleCopyEmail}
+                onClose={() => setIsSupportModalVisible(false)}
+            />
         </SafeAreaView>
     );
 }
@@ -521,18 +292,4 @@ const styles = StyleSheet.create({
     saveBadgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
     actionRow: { backgroundColor: CARD_BG, flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 12, marginBottom: 10 },
     actionText: { flex: 1, color: '#FFFFFF', fontSize: 15, fontWeight: '500', marginLeft: 12 },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-    modalContent: { width: '100%', backgroundColor: CARD_BG, borderRadius: 16, padding: 20 },
-    modalTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: 16 },
-    inputLabel: { color: '#8E8E93', fontSize: 12, marginBottom: 6 },
-    modalInput: { backgroundColor: DARK_BG, color: '#FFFFFF', padding: 12, borderRadius: 10, fontSize: 15, marginBottom: 16 },
-    phoneInputRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-    countryPickerBadge: { backgroundColor: DARK_BG, borderRadius: 10, paddingHorizontal: 10, height: 48, justifyContent: 'center', marginRight: 8 },
-    phoneTextInput: { flex: 1, backgroundColor: DARK_BG, color: '#FFFFFF', height: 48, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
-    passwordContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: DARK_BG, borderRadius: 10, paddingHorizontal: 12, marginBottom: 12 },
-    passwordInput: { flex: 1, color: '#FFFFFF', height: 48, fontSize: 15 },
-    primaryBtn: { backgroundColor: PINK_ACCENT, height: 48, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
-    primaryBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-    cancelBtn: { height: 44, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
-    cancelBtnText: { color: '#8E8E93', fontSize: 15 }
 });
