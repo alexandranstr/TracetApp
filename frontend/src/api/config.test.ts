@@ -1,17 +1,23 @@
 type Platform = 'ios' | 'android';
 
-function loadApiBaseUrl(platform: Platform, envUrl?: string): string {
+function loadApiBaseUrl(platform: Platform, envUrl?: string, dev = true): string {
   const original = process.env.EXPO_PUBLIC_API_URL;
   if (envUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
   else process.env.EXPO_PUBLIC_API_URL = envUrl;
 
   let url = '';
+  const wasDev = (globalThis as any).__DEV__;
+  (globalThis as any).__DEV__ = dev;
+  try {
   jest.isolateModules(() => {
     jest.replaceProperty(require('react-native').Platform, 'OS', platform);
     jest.doMock('expo-constants', () => ({ expoConfig: { extra: {} } }), { virtual: true });
     url = require('./config').API_BASE_URL;
   });
-  jest.restoreAllMocks();
+  } finally {
+    (globalThis as any).__DEV__ = wasDev;
+    jest.restoreAllMocks();
+  }
 
   if (original === undefined) delete process.env.EXPO_PUBLIC_API_URL;
   else process.env.EXPO_PUBLIC_API_URL = original;
@@ -32,5 +38,13 @@ describe('API_BASE_URL', () => {
 
   it('falls back to localhost on iOS (simulator) when nothing is configured', () => {
     expect(loadApiBaseUrl('ios')).toBe('http://localhost:5001');
+  });
+
+  it('release builds refuse a server address without HTTPS', () => {
+    expect(() => loadApiBaseUrl('ios', 'http://192.168.1.8:5001', false)).toThrow(/HTTPS/);
+  });
+
+  it('release builds accept an HTTPS server address', () => {
+    expect(loadApiBaseUrl('ios', 'https://api.tracet.example', false)).toBe('https://api.tracet.example');
   });
 });
