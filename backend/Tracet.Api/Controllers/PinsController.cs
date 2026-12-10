@@ -1,3 +1,4 @@
+using Tracet.Application.Pins.Reactions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -10,7 +11,7 @@ using Tracet.Domain.Constants;
 namespace Tracet.Api.Controllers;
 
 [EnableRateLimiting(RateLimitPolicies.Global)]
-public class PinsController(IPinService pins, IPinStatisticsService statistics) : ApiController
+public class PinsController(IPinService pins, IPinStatisticsService statistics, IPinReactionService reactions) : ApiController
 {
     [AllowAnonymous]
     [HttpGet("categories")]
@@ -53,6 +54,26 @@ public class PinsController(IPinService pins, IPinStatisticsService statistics) 
     [HttpPatch("{id:int}/visibility")]
     public async Task<IActionResult> ToggleVisibility(int id, CancellationToken cancellationToken) =>
         Respond(await pins.ToggleVisibilityAsync(CurrentUserId, id, cancellationToken));
+
+    [HttpGet("{id:int}/reactions")]
+    public async Task<IActionResult> GetReactions(int id, CancellationToken cancellationToken) =>
+        Respond(await reactions.GetAsync(CurrentUserId, id, cancellationToken));
+
+    [HttpPost("{id:int}/like")]
+    public async Task<IActionResult> Like(int id, CancellationToken cancellationToken) =>
+        Respond(await reactions.LikeAsync(CurrentUserId, id, cancellationToken));
+
+    [HttpDelete("{id:int}/like")]
+    public async Task<IActionResult> Unlike(int id, CancellationToken cancellationToken) =>
+        Respond(await reactions.UnlikeAsync(CurrentUserId, id, cancellationToken));
+
+    [HttpPost("{id:int}/comments")]
+    public async Task<IActionResult> Comment(int id, AddCommentRequest request, CancellationToken cancellationToken) =>
+        Respond(await reactions.CommentAsync(CurrentUserId, id, request.Text, cancellationToken));
+
+    [HttpDelete("{id:int}/comments/{commentId:int}")]
+    public async Task<IActionResult> DeleteComment(int id, int commentId, CancellationToken cancellationToken) =>
+        Respond(await reactions.DeleteCommentAsync(CurrentUserId, id, commentId, cancellationToken), NoContent);
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>

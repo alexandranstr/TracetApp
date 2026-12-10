@@ -15,6 +15,8 @@ public interface IAppDbContext
     DbSet<Message> Messages { get; }
     DbSet<AIChatHistory> AIChatHistories { get; }
     DbSet<BlockedUser> BlockedUsers { get; }
+    DbSet<PinLike> PinLikes { get; }
+    DbSet<PinComment> PinComments { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

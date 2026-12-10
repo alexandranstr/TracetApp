@@ -92,3 +92,29 @@ export interface MapArea {
     neLat: number;
     neLng: number;
 }
+
+export interface PinLikes {
+    likeCount: number;
+    likedByMe: boolean;
+}
+
+export interface PinComment {
+    id: number;
+    userId: string;
+    userName: string;
+    userPhotoUrl?: string | null;
+    text: string;
+    createdAt: string;
+    canDelete: boolean;
+}
+
+export interface PinLiker {
+    userId: string;
+    userName: string;
+    userPhotoUrl?: string | null;
+}
+
+export interface PinReactions extends PinLikes {
+    likers: PinLiker[];
+    comments: PinComment[];
+}

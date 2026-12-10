@@ -9,6 +9,8 @@ import {
     Dimensions,
     ScrollView,
     Alert,
+    KeyboardAvoidingView,
+    Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Photo from '../../../shared/components/Photo';
@@ -17,6 +19,9 @@ import { resolvedPhotoUris } from '../photos';
 import { Pin } from '../types';
 import { usePinActions } from '../usePinActions';
 import SharePinSheet from '../../chat/components/SharePinSheet';
+import { usePinReactions } from '../usePinReactions';
+import PinComments from './PinComments';
+import LikersSheet from './LikersSheet';
 
 const { width } = Dimensions.get('window');
 const PINK_ACCENT = '#FF2D55';
@@ -47,8 +52,9 @@ export default function PinDetailOverlay({
     const { remove, toggleVisibility } = usePinActions();
 
     const [activeImageIndex, setActiveImageIndex] = useState(0);
-    const [isLiked, setIsLiked] = useState(false);
     const [sharing, setSharing] = useState(false);
+    const [showingLikers, setShowingLikers] = useState(false);
+    const reactions = usePinReactions(visible && pin ? pin.id : null);
 
     if (!pin) return null;
 
@@ -85,7 +91,7 @@ export default function PinDetailOverlay({
 
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-            <View style={styles.backdrop}>
+            <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <View style={styles.container}>
 
                     <View style={styles.topBar}>
@@ -151,17 +157,6 @@ export default function PinDetailOverlay({
                                     )}
                                 />
 
-                                <TouchableOpacity
-                                    style={styles.likeButton}
-                                    activeOpacity={0.8}
-                                    onPress={() => setIsLiked(!isLiked)}
-                                >
-                                    <Ionicons
-                                        name={isLiked ? 'heart' : 'heart-outline'}
-                                        size={20}
-                                        color={isLiked ? PINK_ACCENT : '#FFFFFF'}
-                                    />
-                                </TouchableOpacity>
 
                                 {photoUris.length > 1 && (
                                     <View style={styles.paginationDots}>
@@ -193,6 +188,27 @@ export default function PinDetailOverlay({
                             </Text>
                         </View>
 
+                        <View style={styles.reactionBar}>
+                            <View style={styles.reaction}>
+                                <TouchableOpacity onPress={reactions.toggleLike} activeOpacity={0.7} hitSlop={8}>
+                                    <Ionicons
+                                        name={reactions.likes.likedByMe ? 'heart' : 'heart-outline'}
+                                        size={22}
+                                        color={reactions.likes.likedByMe ? PINK_ACCENT : '#FFFFFF'}
+                                    />
+                                </TouchableOpacity>
+                                <TouchableOpacity onPress={() => setShowingLikers(true)} hitSlop={8}>
+                                    <Text style={styles.reactionCount}>
+                                        {reactions.likes.likeCount === 1 ? '1 like' : `${reactions.likes.likeCount} likes`}
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                            <View style={styles.reaction}>
+                                <Ionicons name="chatbubble-outline" size={20} color="#FFFFFF" />
+                                <Text style={styles.reactionCount}>{reactions.comments.length}</Text>
+                            </View>
+                        </View>
+
                         {pin.journalEntry ? (
                             <View style={styles.journalBox}>
                                 <Text style={styles.journalText}>{pin.journalEntry}</Text>
@@ -205,10 +221,17 @@ export default function PinDetailOverlay({
                                 <Text style={styles.locationText}>{pin.location.address}</Text>
                             </View>
                         ) : null}
+                        <PinComments
+                            comments={reactions.comments}
+                            loading={reactions.loading}
+                            onAdd={reactions.addComment}
+                            onDelete={reactions.deleteComment}
+                        />
                     </ScrollView>
                 </View>
-            </View>
+            </KeyboardAvoidingView>
             <SharePinSheet visible={sharing} pin={pin} onClose={() => setSharing(false)} />
+            <LikersSheet visible={showingLikers} likers={reactions.likers} onClose={() => setShowingLikers(false)} />
         </Modal>
     );
 }
@@ -301,18 +324,21 @@ const styles = StyleSheet.create({
         width: '100%',
         height: '100%',
     },
-    likeButton: {
-        position: 'absolute',
-        top: 12,
-        right: 12,
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        justifyContent: 'center',
+    reactionBar: {
+        flexDirection: 'row',
         alignItems: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.15)',
+        gap: 20,
+        marginTop: 12,
+    },
+    reaction: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    reactionCount: {
+        color: '#FFFFFF',
+        fontSize: 15,
+        fontWeight: '600',
     },
     paginationDots: {
         position: 'absolute',

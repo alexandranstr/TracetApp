@@ -1,3 +1,4 @@
+using Tracet.Application.Pins.Reactions;
 using Microsoft.Extensions.DependencyInjection;
 using Tracet.Application.Accounts;
 using Tracet.Application.AiChat;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IBlockingService, BlockingService>();
         services.AddScoped<IPinStatisticsService, PinStatisticsService>();
         services.AddScoped<IPinService, PinService>();
+        services.AddScoped<IPinReactionService, PinReactionService>();
         services.AddScoped<IPlaceService, PlaceService>();
         services.AddScoped<IMessageService, MessageService>();
         services.AddScoped<ITagService, TagService>();

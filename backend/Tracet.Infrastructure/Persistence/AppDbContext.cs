@@ -19,6 +19,8 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<AIChatHistory> AIChatHistories => Set<AIChatHistory>();
     public DbSet<BlockedUser> BlockedUsers => Set<BlockedUser>();
+    public DbSet<PinLike> PinLikes => Set<PinLike>();
+    public DbSet<PinComment> PinComments => Set<PinComment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -74,6 +76,17 @@ public class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<BlockedUser>()
             .HasIndex(b => new { b.UserId, b.BlockedUserId })
             .IsUnique();
+
+        modelBuilder.Entity<PinLike>()
+            .HasIndex(l => new { l.PinId, l.UserId })
+            .IsUnique();
+
+        modelBuilder.Entity<PinComment>()
+            .HasIndex(c => new { c.PinId, c.CreatedAt });
+
+        modelBuilder.Entity<PinComment>()
+            .Property(c => c.Text)
+            .HasMaxLength(500);
 
         // One row per pair of people, whichever of them started it.
         modelBuilder.Entity<Friendship>()
