@@ -17,7 +17,7 @@ interface SharePinSheetProps {
 }
 
 export default function SharePinSheet({ visible, pin, onClose }: SharePinSheetProps) {
-    const { targets, loading, share } = useSharePin(visible, pin.userId);
+    const { targets, loading, share } = useSharePin(visible);
     const [sendingTo, setSendingTo] = useState<number | null>(null);
 
     const handleShare = async (conversationId: number, name: string) => {

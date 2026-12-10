@@ -29,9 +29,9 @@ describe('shareTargets', () => {
         expect(targets.map((c) => c.conversationId)).toEqual([1]);
     });
 
-    it('leaves out the owner of the pin, who can already see it', () => {
-        const targets = shareTargets([conversation(1), conversation(2)], 'user-2');
+    it('keeps the chat with the pin owner, so a friend can send their own pin back to them', () => {
+        const targets = shareTargets([conversation(1), conversation(2)]);
 
-        expect(targets.map((c) => c.conversationId)).toEqual([1]);
+        expect(targets.map((c) => c.conversationId)).toEqual([1, 2]);
     });
 });

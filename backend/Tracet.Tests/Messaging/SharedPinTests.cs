@@ -124,4 +124,17 @@ public class SharedPinTests : IClassFixture<TracetApiFactory>
 
         Assert.Equal("Live pin", await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
     }
+
+    [Fact]
+    public async Task A_friend_can_send_a_pin_back_to_its_owner()
+    {
+        var (alice, bob, conversationId) = await _api.FriendsWithConversationAsync();
+        var pin = await _api.ClientFor(alice).CreatePinAsync(PinTestData.NewPin(title: "Alice's lake"));
+
+        var response = await SharePinAsync(_api.ClientFor(bob), conversationId, IdOf(pin), "Remember this?");
+        var last = await LastMessageAsync(alice, conversationId);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Alice's lake", last.GetProperty("pin").GetProperty("title").GetString());
+    }
 }
