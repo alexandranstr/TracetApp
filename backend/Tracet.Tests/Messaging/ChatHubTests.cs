@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Tracet.Tests.Infrastructure;
@@ -43,5 +44,32 @@ public class ChatHubTests : IClassFixture<TracetApiFactory>
         await _api.ClientFor(alice).SendTextAsync(conversationId, "ping");
 
         Assert.Equal("ping", await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public async Task Typing_stops_reaching_the_partner_after_a_block()
+    {
+        var (alice, bob, conversationId) = await _api.FriendsWithConversationAsync();
+        await using var aliceHub = _api.HubFor(alice);
+        await using var bobHub = _api.HubFor(bob);
+        var typing = 0;
+        var firstTyping = new TaskCompletionSource();
+        bobHub.On<string>("UserTyping", _ =>
+        {
+            Interlocked.Increment(ref typing);
+            firstTyping.TrySetResult();
+        });
+        await aliceHub.StartAsync();
+        await bobHub.StartAsync();
+        await aliceHub.InvokeAsync("JoinConversation", conversationId);
+        await bobHub.InvokeAsync("JoinConversation", conversationId);
+
+        await aliceHub.InvokeAsync("StartTyping", conversationId);
+        await firstTyping.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await _api.ClientFor(bob).PostAsJsonAsync("/api/friendships/block", new { targetUserId = alice });
+        await aliceHub.InvokeAsync("StartTyping", conversationId);
+        await Task.Delay(500);
+
+        Assert.Equal(1, typing);
     }
 }

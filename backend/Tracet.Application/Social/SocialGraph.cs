@@ -7,12 +7,16 @@ namespace Tracet.Application.Social;
 
 public sealed class SocialGraph(IAppDbContext db) : ISocialGraph
 {
-    public async Task<IReadOnlyList<string>> GetFriendIdsAsync(string userId, CancellationToken cancellationToken = default) =>
-        await db.Friendships
+    public async Task<IReadOnlyList<string>> GetFriendIdsAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var friendIds = await db.Friendships
             .Where(FriendshipQueries.Involving(userId))
             .Where(f => f.Status == FriendshipStatus.Accepted)
             .Select(f => f.UserId == userId ? f.FriendId : f.UserId)
             .ToListAsync(cancellationToken);
+        var blocked = (await GetBlockRelationsAsync(userId, cancellationToken)).All;
+        return friendIds.Except(blocked).ToList();
+    }
 
     public async Task<BlockRelations> GetBlockRelationsAsync(string userId, CancellationToken cancellationToken = default)
     {
@@ -25,11 +29,17 @@ public sealed class SocialGraph(IAppDbContext db) : ISocialGraph
             blocks.Where(b => b.BlockedUserId == userId).Select(b => b.UserId).ToHashSet());
     }
 
-    public Task<bool> AreFriendsAsync(string userId, string otherUserId, CancellationToken cancellationToken = default) =>
-        db.Friendships
+    public async Task<bool> AreFriendsAsync(string userId, string otherUserId, CancellationToken cancellationToken = default) =>
+        await db.Friendships
             .Where(FriendshipQueries.Between(userId, otherUserId))
-            .AnyAsync(f => f.Status == FriendshipStatus.Accepted, cancellationToken);
+            .AnyAsync(f => f.Status == FriendshipStatus.Accepted, cancellationToken)
+        && !await IsBlockedEitherWayAsync(userId, otherUserId, cancellationToken);
 
     public Task<bool> HasBlockedAsync(string blockerId, string blockedId, CancellationToken cancellationToken = default) =>
         db.BlockedUsers.AnyAsync(b => b.UserId == blockerId && b.BlockedUserId == blockedId, cancellationToken);
+
+    public Task<bool> IsBlockedEitherWayAsync(string userId, string otherUserId, CancellationToken cancellationToken = default) =>
+        db.BlockedUsers.AnyAsync(
+            b => (b.UserId == userId && b.BlockedUserId == otherUserId) || (b.UserId == otherUserId && b.BlockedUserId == userId),
+            cancellationToken);
 }

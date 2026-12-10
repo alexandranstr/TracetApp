@@ -48,10 +48,11 @@ public class ChatHub(IMessageService messages) : Hub
 
     public Task StopTyping(int conversationId) => NotifyOthers(conversationId, ChatEvents.UserStopTyping);
 
-    private Task NotifyOthers(int conversationId, string chatEvent) =>
-        JoinedConversations.Contains(conversationId)
-            ? Clients.OthersInGroup(ConversationGroup(conversationId)).SendAsync(chatEvent, UserId)
-            : Task.CompletedTask;
+    private async Task NotifyOthers(int conversationId, string chatEvent)
+    {
+        if (JoinedConversations.Contains(conversationId) && await messages.CanMessageAsync(UserId, conversationId))
+            await Clients.OthersInGroup(ConversationGroup(conversationId)).SendAsync(chatEvent, UserId);
+    }
 
     private static string ConversationGroup(int conversationId) => $"conv_{conversationId}";
 }

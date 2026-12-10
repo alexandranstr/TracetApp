@@ -14,4 +14,6 @@ public interface ISocialGraph
     Task<bool> AreFriendsAsync(string userId, string otherUserId, CancellationToken cancellationToken = default);
 
     Task<bool> HasBlockedAsync(string blockerId, string blockedId, CancellationToken cancellationToken = default);
+
+    Task<bool> IsBlockedEitherWayAsync(string userId, string otherUserId, CancellationToken cancellationToken = default);
 }

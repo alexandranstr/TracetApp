@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Tracet.Application.Abstractions;
 using Tracet.Application.Common;
 using Tracet.Application.Conversations;
+using Tracet.Application.Social;
 using Tracet.Domain.Entities;
 using Tracet.Domain.Enums;
 
 namespace Tracet.Application.Friendships;
 
-public sealed class FriendshipService(IAppDbContext db) : IFriendshipService
+public sealed class FriendshipService(IAppDbContext db, ISocialGraph socialGraph) : IFriendshipService
 {
     private const int MaxSearchResults = 20;
 
@@ -17,8 +18,9 @@ public sealed class FriendshipService(IAppDbContext db) : IFriendshipService
         if (string.IsNullOrWhiteSpace(query)) return [];
 
         var prefix = query.Trim().ToLower();
+        var blocked = (await socialGraph.GetBlockRelationsAsync(userId, cancellationToken)).All;
         var users = await db.Users
-            .Where(u => u.Id != userId &&
+            .Where(u => u.Id != userId && !blocked.Contains(u.Id) &&
                         (u.Username.ToLower().StartsWith(prefix) || u.DisplayName.ToLower().StartsWith(prefix)))
             .Take(MaxSearchResults)
             .ToListAsync(cancellationToken);
@@ -46,9 +48,10 @@ public sealed class FriendshipService(IAppDbContext db) : IFriendshipService
             .Where(FriendshipQueries.Involving(userId))
             .ToListAsync(cancellationToken);
 
+        var blocked = (await socialGraph.GetBlockRelationsAsync(userId, cancellationToken)).All;
         var entries = friendships
             .Select(f => (Friendship: f, Other: f.UserId == userId ? f.Friend : f.User))
-            .Where(e => e.Other is not null)
+            .Where(e => e.Other is not null && !blocked.Contains(e.Other.Id))
             .ToList();
 
         SocialUser ToSocialUser((Friendship Friendship, User? Other) e) =>
@@ -67,9 +70,10 @@ public sealed class FriendshipService(IAppDbContext db) : IFriendshipService
     public async Task<PendingFriendRequests> GetPendingRequestsAsync(
         string userId, PageRequest page, CancellationToken cancellationToken = default)
     {
+        var blocked = (await socialGraph.GetBlockRelationsAsync(userId, cancellationToken)).All;
         var (requests, pagination) = await db.Friendships
             .Include(f => f.User)
-            .Where(f => f.FriendId == userId && f.Status == FriendshipStatus.Pending)
+            .Where(f => f.FriendId == userId && f.Status == FriendshipStatus.Pending && !blocked.Contains(f.UserId))
             .OrderByDescending(f => f.RequestedAt)
             .ToPageAsync(page, cancellationToken);
 
@@ -88,6 +92,9 @@ public sealed class FriendshipService(IAppDbContext db) : IFriendshipService
 
         if (!await db.Users.AnyAsync(u => u.Id == receiverId, cancellationToken))
             return Error.NotFound("User not found.");
+
+        if (await socialGraph.IsBlockedEitherWayAsync(senderId, receiverId, cancellationToken))
+            return Error.Validation("You cannot send a friend request to this user.");
 
         var existing = await db.Friendships
             .FirstOrDefaultAsync(FriendshipQueries.Between(senderId, receiverId), cancellationToken);
@@ -125,6 +132,8 @@ public sealed class FriendshipService(IAppDbContext db) : IFriendshipService
             cancellationToken);
         if (request is null)
             return Error.NotFound("Friend request not found or already processed.");
+        if (decision == FriendshipStatus.Accepted && await socialGraph.IsBlockedEitherWayAsync(receiverId, senderId, cancellationToken))
+            return Error.Validation("You cannot accept a request from this user.");
 
         request.Status = decision.Value;
 

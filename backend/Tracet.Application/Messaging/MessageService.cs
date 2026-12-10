@@ -199,6 +199,13 @@ public sealed class MessageService(
     public Task<bool> IsParticipantAsync(string userId, int conversationId, CancellationToken cancellationToken = default) =>
         db.Conversations.Where(ConversationQueries.Involving(userId)).AnyAsync(c => c.Id == conversationId, cancellationToken);
 
+    public async Task<bool> CanMessageAsync(string userId, int conversationId, CancellationToken cancellationToken = default)
+    {
+        var access = await JoinedConversationAsync(userId, conversationId, cancellationToken);
+        return access.IsSuccess
+               && !await socialGraph.IsBlockedEitherWayAsync(userId, access.Value.PartnerOf(userId), cancellationToken);
+    }
+
     private async Task<Result<ChatMessage>> SendAsync(
         string senderId, int conversationId, string text, string? imageUrl, CancellationToken cancellationToken)
     {
@@ -207,7 +214,7 @@ public sealed class MessageService(
             return access.Error!;
 
         var conversation = access.Value;
-        if (await socialGraph.HasBlockedAsync(conversation.PartnerOf(senderId), senderId, cancellationToken))
+        if (await socialGraph.IsBlockedEitherWayAsync(senderId, conversation.PartnerOf(senderId), cancellationToken))
             return Error.Validation("You cannot send messages to this user.");
 
         var message = db.Messages.Add(new Message
