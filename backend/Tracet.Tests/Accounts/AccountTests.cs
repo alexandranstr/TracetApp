@@ -169,4 +169,36 @@ public class AccountTests : IClassFixture<TracetApiFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, sync.StatusCode);
         Assert.False(await _api.WithDbAsync(db => db.Users.AnyAsync(u => u.Id == leaving)));
     }
+
+    [Fact]
+    public async Task Deleting_an_account_also_removes_its_profile_photo_and_photos_in_its_chats()
+    {
+        var (alice, bob, conversationId) = await _api.FriendsWithConversationAsync();
+        var profilePhoto = StorageTestData.Url(StorageTestData.Bucket, "profiles", alice, "me.jpg");
+        var bobsImage = StorageTestData.ChatImage(bob, "to-alice.jpg");
+        await _api.ClientFor(alice).PutAsJsonAsync("/api/auth/profile", new { photoUrl = profilePhoto });
+        await _api.ClientFor(bob).PostAsJsonAsync("/api/messages/send-image", new { conversationId, imageUrl = bobsImage });
+
+        await _api.ClientFor(alice).DeleteAsync("/api/auth/account");
+
+        Assert.Contains((alice, profilePhoto), _api.Storage.DeletedFiles);
+        Assert.Contains((bob, bobsImage), _api.Storage.DeletedFiles);
+    }
+
+    [Fact]
+    public async Task Replacing_the_profile_photo_deletes_the_old_one()
+    {
+        var alice = await _api.CreateUserAsync("alice");
+        var client = _api.ClientFor(alice);
+        var first = StorageTestData.Url(StorageTestData.Bucket, "profiles", alice, "first.jpg");
+        var second = StorageTestData.Url(StorageTestData.Bucket, "profiles", alice, "second.jpg");
+
+        await client.PutAsJsonAsync("/api/auth/profile", new { photoUrl = first });
+        await client.PutAsJsonAsync("/api/auth/profile", new { photoUrl = first });
+        Assert.DoesNotContain((alice, first), _api.Storage.DeletedFiles);
+
+        await client.PutAsJsonAsync("/api/auth/profile", new { photoUrl = second });
+        Assert.Contains((alice, first), _api.Storage.DeletedFiles);
+        Assert.DoesNotContain((alice, second), _api.Storage.DeletedFiles);
+    }
 }

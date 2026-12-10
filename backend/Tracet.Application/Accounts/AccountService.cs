@@ -51,10 +51,19 @@ public sealed class AccountService(IAppDbContext db, IFileStorage storage, IIden
 
         var pins = await db.Pins.Where(p => p.UserId == userId).ToListAsync(cancellationToken);
         var sentMessages = await db.Messages.Where(m => m.SenderId == userId).ToListAsync(cancellationToken);
+        var conversationIds = db.Conversations.Where(ConversationQueries.Involving(userId)).Select(c => c.Id);
+        var receivedImages = await db.Messages
+            .Where(m => conversationIds.Contains(m.ConversationId) && m.SenderId != userId && m.ImageUrl != null)
+            .Select(m => new { m.SenderId, m.ImageUrl })
+            .ToListAsync(cancellationToken);
+
         var files = pins
             .SelectMany(p => JsonList.Parse<string>(p.PhotoUrlsJson))
             .Concat(sentMessages.Select(m => m.ImageUrl).OfType<string>())
+            .Append(user.PhotoUrl)
             .Where(url => !string.IsNullOrWhiteSpace(url))
+            .Select(url => (Owner: userId, Url: url!))
+            .Concat(receivedImages.Select(m => (Owner: m.SenderId, Url: m.ImageUrl!)))
             .Distinct()
             .ToList();
 
@@ -68,8 +77,8 @@ public sealed class AccountService(IAppDbContext db, IFileStorage storage, IIden
         db.Users.Remove(user);
         await db.SaveChangesAsync(cancellationToken);
 
-        foreach (var file in files)
-            await storage.DeleteUserFileAsync(userId, file, cancellationToken);
+        foreach (var (owner, url) in files)
+            await storage.DeleteUserFileAsync(owner, url, cancellationToken);
         await identity.DeleteUserAsync(userId, cancellationToken);
 
         return Result.Success();

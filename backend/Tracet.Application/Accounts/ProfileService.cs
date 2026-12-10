@@ -15,7 +15,7 @@ public interface IProfileService
 
 }
 
-public sealed class ProfileService(IAppDbContext db, StorageSettings storage, IIdentityProvider identity) : IProfileService
+public sealed class ProfileService(IAppDbContext db, StorageSettings storage, IIdentityProvider identity, IFileStorage files) : IProfileService
 {
     private const string ProfilePhotoFolder = "profiles";
 
@@ -66,6 +66,7 @@ public sealed class ProfileService(IAppDbContext db, StorageSettings storage, II
 
         if (!string.IsNullOrWhiteSpace(request.DisplayName))
             user.DisplayName = request.DisplayName.Trim();
+        var oldPhoto = user.PhotoUrl;
         if (request.PhotoUrl is not null)
             user.PhotoUrl = NullIfBlank(request.PhotoUrl);
         if (request.PhoneNumber is not null)
@@ -78,6 +79,9 @@ public sealed class ProfileService(IAppDbContext db, StorageSettings storage, II
                 () => db.Users.AnyAsync(u => u.Username == chosen && u.Id != userId, cancellationToken),
                 cancellationToken))
             return Error.Validation("Username is already taken.");
+
+        if (!string.IsNullOrWhiteSpace(oldPhoto) && oldPhoto != user.PhotoUrl)
+            await files.DeleteUserFileAsync(userId, oldPhoto, cancellationToken);
         return UserProfile.From(user);
     }
 
