@@ -12,13 +12,13 @@ import {
     Modal,
     Linking,
     Clipboard,
-    Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Photo from '../../../shared/components/Photo';
 import * as ImagePicker from 'expo-image-picker';
 import CountryPicker, { Country, CountryCode } from 'react-native-country-picker-modal';
-import { PhoneConfirmation, useProfile } from '../useProfile';
+import { useProfile } from '../useProfile';
+import { formatPhoneNumber, splitPhoneNumber } from '../phone';
 import { imagePickerOptions, resolveImageUri } from '../../../shared/imageUpload';
 
 const PINK_ACCENT = '#FF2D55';
@@ -36,9 +36,7 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
         loading,
         updateNames,
         changePhoto,
-        sendPhoneCode,
-        verifyPhone,
-        setTwoFactor,
+        savePhone,
         changePassword,
         signOut,
         deleteAccount,
@@ -49,12 +47,6 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
     const [countryCode, setCountryCode] = useState<CountryCode>('RO');
     const [callingCode, setCallingCode] = useState('40');
     const [rawPhoneNumber, setRawPhoneNumber] = useState('');
-    const [pendingPhoneNumber, setPendingPhoneNumber] = useState('');
-
-    const [isVerificationModalVisible, setIsVerificationModalVisible] = useState(false);
-    const [verificationCode, setVerificationCode] = useState('');
-    const [confirmResult, setConfirmResult] = useState<PhoneConfirmation | null>(null);
-    const [verifyingCode, setVerifyingCode] = useState(false);
 
     const [isEditProfileVisible, setIsEditProfileVisible] = useState(false);
     const [editDisplayName, setEditDisplayName] = useState('');
@@ -70,12 +62,7 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
     const [isSupportModalVisible, setIsSupportModalVisible] = useState(false);
 
     const handleOpenPhoneModal = () => {
-        const existingNumber = userData.phoneNumber || '';
-        if (existingNumber.startsWith('+')) {
-            setRawPhoneNumber(existingNumber.replace(/^\+\d{1,4}/, ''));
-        } else {
-            setRawPhoneNumber(existingNumber);
-        }
+        setRawPhoneNumber(splitPhoneNumber(userData.phoneNumber || ''));
         setIsPhoneModalVisible(true);
     };
 
@@ -86,71 +73,20 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
         }
     };
 
-    const handleSendVerificationCode = async () => {
-        let cleanedInput = rawPhoneNumber.trim().replace(/\s+/g, '');
-
-        if (!cleanedInput) {
+    const handleSavePhone = async () => {
+        const phoneNumber = formatPhoneNumber(rawPhoneNumber, callingCode);
+        if (!phoneNumber) {
             Alert.alert('Invalid Input', 'Please enter a valid phone number.');
             return;
         }
-
-        if (cleanedInput.startsWith('0')) {
-            cleanedInput = cleanedInput.substring(1);
-        }
-
-        const formattedPhone = cleanedInput.startsWith('+')
-            ? cleanedInput
-            : `+${callingCode}${cleanedInput}`;
-
         try {
             setSavingPhone(true);
-            const confirmation = await sendPhoneCode(formattedPhone);
-
-            setConfirmResult(confirmation);
-            setPendingPhoneNumber(formattedPhone);
+            await savePhone(phoneNumber);
             setIsPhoneModalVisible(false);
-            setIsVerificationModalVisible(true);
         } catch (error: any) {
-            Alert.alert('Error', error.message || 'Could not send verification SMS.');
+            Alert.alert('Error', error.message || 'Could not save the phone number.');
         } finally {
             setSavingPhone(false);
-        }
-    };
-
-    const handleConfirmVerificationCode = async () => {
-        if (!verificationCode || verificationCode.length < 6) {
-            Alert.alert('Invalid Code', 'Please enter the 6-digit code received via SMS.');
-            return;
-        }
-
-        try {
-            setVerifyingCode(true);
-            if (!confirmResult || !pendingPhoneNumber) throw new Error('Phone number is missing.');
-            await verifyPhone(confirmResult, verificationCode, pendingPhoneNumber);
-            setIsVerificationModalVisible(false);
-            setVerificationCode('');
-            Alert.alert('Success', 'Phone number verified and saved successfully!');
-        } catch (error: any) {
-            Alert.alert('Error', error.message || 'Invalid verification code.');
-        } finally {
-            setVerifyingCode(false);
-        }
-    };
-
-    const handleToggle2FA = async (value: boolean) => {
-        if (value && (!userData.phoneNumber || !userData.isPhoneVerified)) {
-            Alert.alert('Phone Required', 'Please add and verify a phone number before enabling 2FA.', [
-                { text: 'Add Phone', onPress: handleOpenPhoneModal },
-                { text: 'Cancel', style: 'cancel' }
-            ]);
-            return;
-        }
-
-        try {
-            await setTwoFactor(value);
-            Alert.alert('Success', `2FA has been ${value ? 'enabled' : 'disabled'}.`);
-        } catch (err) {
-            Alert.alert('Error', err instanceof Error ? err.message : 'Could not update 2FA setting.');
         }
     };
 
@@ -354,7 +290,7 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
                             <Text style={styles.fieldLabel}>Phone Number</Text>
                             <Text style={[styles.fieldValue, !userData.phoneNumber && { color: '#8E8E93' }]}>
                                 {userData.phoneNumber && userData.phoneNumber.trim().length > 0
-                                    ? `${userData.phoneNumber} ${userData.isPhoneVerified ? '✓' : '(Unverified)'}`
+                                    ? userData.phoneNumber
                                     : 'Not provided'}
                             </Text>
                         </View>
@@ -375,16 +311,6 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
                         <Ionicons name="chevron-forward" size={18} color="#8E8E93" />
                     </TouchableOpacity>
 
-                    <View style={styles.actionRow}>
-                        <Ionicons name="shield-checkmark" size={20} color="#FFFFFF" />
-                        <Text style={styles.actionText}>Two-Factor Authentication (SMS)</Text>
-                        <Switch
-                            value={userData.isTwoFactorEnabled || false}
-                            onValueChange={handleToggle2FA}
-                            trackColor={{ false: '#3A3A3C', true: PINK_ACCENT }}
-                            thumbColor="#FFFFFF"
-                        />
-                    </View>
                 </View>
 
                 <View style={styles.section}>
@@ -455,49 +381,15 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
                             />
                         </View>
 
-                        <TouchableOpacity style={styles.primaryBtn} onPress={handleSendVerificationCode} disabled={savingPhone}>
+                        <TouchableOpacity style={styles.primaryBtn} onPress={handleSavePhone} disabled={savingPhone}>
                             {savingPhone ? (
                                 <ActivityIndicator size="small" color="#FFF" />
                             ) : (
-                                <Text style={styles.primaryBtnText}>Send SMS Code</Text>
+                                <Text style={styles.primaryBtnText}>Save</Text>
                             )}
                         </TouchableOpacity>
 
                         <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsPhoneModalVisible(false)}>
-                            <Text style={styles.cancelBtnText}>Cancel</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
-
-            <Modal visible={isVerificationModalVisible} animationType="slide" transparent={true}>
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Verify Phone Number</Text>
-                        <Text style={{ color: '#8E8E93', textAlign: 'center', marginBottom: 16, fontSize: 13 }}>
-                            Enter the 6-digit code sent via SMS to your phone.
-                        </Text>
-
-                        <Text style={styles.inputLabel}>Verification Code</Text>
-                        <TextInput
-                            style={styles.modalInput}
-                            placeholder="123456"
-                            placeholderTextColor="#8E8E93"
-                            keyboardType="number-pad"
-                            maxLength={6}
-                            value={verificationCode}
-                            onChangeText={setVerificationCode}
-                        />
-
-                        <TouchableOpacity style={styles.primaryBtn} onPress={handleConfirmVerificationCode} disabled={verifyingCode}>
-                            {verifyingCode ? (
-                                <ActivityIndicator size="small" color="#FFF" />
-                            ) : (
-                                <Text style={styles.primaryBtnText}>Verify & Save</Text>
-                            )}
-                        </TouchableOpacity>
-
-                        <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsVerificationModalVisible(false)}>
                             <Text style={styles.cancelBtnText}>Cancel</Text>
                         </TouchableOpacity>
                     </View>

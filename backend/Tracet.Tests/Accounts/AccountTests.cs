@@ -55,7 +55,7 @@ public class AccountTests : IClassFixture<TracetApiFactory>
         var profile = await _api.ClientFor(userId).GetJsonAsync("/api/auth/profile");
 
         Assert.Equal(userId.ToLowerInvariant(), profile.GetProperty("username").GetString());
-        Assert.False(profile.GetProperty("isTwoFactorEnabled").GetBoolean());
+        Assert.False(profile.TryGetProperty("isTwoFactorEnabled", out _));
     }
 
     [Fact]
@@ -77,16 +77,25 @@ public class AccountTests : IClassFixture<TracetApiFactory>
     }
 
     [Fact]
-    public async Task Two_factor_needs_a_phone_number()
+    public async Task Two_factor_is_not_offered()
     {
         var client = _api.ClientFor(await _api.CreateUserAsync("secure"));
 
-        var withoutPhone = await client.PutAsJsonAsync("/api/auth/toggle-2fa", new { enable = true });
-        await client.PutAsJsonAsync("/api/auth/profile", new { phoneNumber = "+40712345678" });
-        var withPhone = await client.PutAsJsonAsync("/api/auth/toggle-2fa", new { enable = true });
+        var toggle = await client.PutAsJsonAsync("/api/auth/toggle-2fa", new { enable = true });
 
-        Assert.Equal(HttpStatusCode.BadRequest, withoutPhone.StatusCode);
-        Assert.True((await withPhone.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("isTwoFactorEnabled").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, toggle.StatusCode);
+    }
+
+    [Fact]
+    public async Task Phone_number_is_saved_but_never_marked_verified()
+    {
+        var client = _api.ClientFor(await _api.CreateUserAsync("phoned"));
+
+        var saved = await client.PutAsJsonAsync("/api/auth/profile", new { phoneNumber = "+40712345678" });
+        var profile = await saved.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal("+40712345678", profile.GetProperty("phoneNumber").GetString());
+        Assert.False(profile.TryGetProperty("isPhoneVerified", out _));
     }
 
     [Fact]

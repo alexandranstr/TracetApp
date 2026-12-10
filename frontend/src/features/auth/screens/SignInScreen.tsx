@@ -12,12 +12,9 @@ import {
     KeyboardAvoidingView,
     Platform,
     Alert,
-    Modal,
-    ActivityIndicator
 } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { getAuth, signInWithCredential, signInWithPhoneNumber, PhoneAuthProvider } from '@react-native-firebase/auth';
 import { UserProfile } from '../../profile/types';
 import { useAuth } from '../useAuth';
 
@@ -30,12 +27,6 @@ export default function SignInScreen({ navigation }: any) {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
-    const [is2FaModalVisible, setIs2FaModalVisible] = useState(false);
-    const [smsCode, setSmsCode] = useState('');
-    const [confirmResult, setConfirmResult] = useState<any>(null);
-    const [verifyingSms, setVerifyingSms] = useState(false);
-    const [pendingDbUser, setPendingDbUser] = useState<any>(null);
-
     useEffect(() => {
         GoogleSignin.configure({
             webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
@@ -44,48 +35,6 @@ export default function SignInScreen({ navigation }: any) {
 
     const completeNavigation = async (profile: UserProfile) => {
         if (!(await finishSignIn(profile))) navigation.navigate('OnboardingSetup');
-    };
-
-    const handleProcessPostSignIn = async (dbUser: any) => {
-        if (dbUser?.isTwoFactorEnabled && dbUser?.phoneNumber) {
-            try {
-                const confirmation = await signInWithPhoneNumber(getAuth(), dbUser.phoneNumber);
-                setConfirmResult(confirmation);
-                setPendingDbUser(dbUser);
-                setIs2FaModalVisible(true);
-            } catch (error: any) {
-                Alert.alert('2FA Error', error.message || 'Could not send 2FA verification SMS.');
-            }
-        } else {
-            await completeNavigation(dbUser);
-        }
-    };
-
-    const handleVerify2FaCode = async () => {
-        if (!smsCode || smsCode.length < 6) {
-            Alert.alert('Invalid Code', 'Please enter the 6-digit SMS code.');
-            return;
-        }
-
-        try {
-            setVerifyingSms(true);
-            const credential = PhoneAuthProvider.credential(
-                confirmResult.verificationId,
-                smsCode
-            );
-
-            await signInWithCredential(getAuth(), credential);
-            setIs2FaModalVisible(false);
-            setSmsCode('');
-
-            if (pendingDbUser) {
-                await completeNavigation(pendingDbUser);
-            }
-        } catch (error: any) {
-            Alert.alert('Verification Failed', error.message || 'Invalid SMS code.');
-        } finally {
-            setVerifyingSms(false);
-        }
     };
 
     const handleSignIn = async () => {
@@ -97,7 +46,7 @@ export default function SignInScreen({ navigation }: any) {
         try {
             const dbUser = await signIn(identifier, password);
             setIsLoading(false);
-            await handleProcessPostSignIn(dbUser);
+            await completeNavigation(dbUser);
         } catch (error: any) {
             setIsLoading(false);
             Alert.alert('Sign-In Failed', error.message || 'Invalid credentials.');
@@ -107,7 +56,7 @@ export default function SignInScreen({ navigation }: any) {
     const handleGoogleSignIn = async () => {
         try {
             const profile = await signInWithGoogle();
-            if (profile) await handleProcessPostSignIn(profile);
+            if (profile) await completeNavigation(profile);
         } catch (error: any) {
             Alert.alert('Error', error.message || 'Google Sign-In failed');
         }
@@ -256,45 +205,6 @@ export default function SignInScreen({ navigation }: any) {
                 </KeyboardAvoidingView>
             </SafeAreaView>
 
-            <Modal visible={is2FaModalVisible} animationType="slide" transparent={true}>
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Two-Factor Verification</Text>
-                        <Text style={styles.modalSubtitle}>
-                            Enter the 6-digit SMS code sent to your phone.
-                        </Text>
-
-                        <TextInput
-                            style={styles.modalInput}
-                            placeholder="123456"
-                            placeholderTextColor="#94A3B8"
-                            keyboardType="number-pad"
-                            maxLength={6}
-                            value={smsCode}
-                            onChangeText={setSmsCode}
-                        />
-
-                        <TouchableOpacity
-                            style={styles.primaryButtonModal}
-                            onPress={handleVerify2FaCode}
-                            disabled={verifyingSms}
-                        >
-                            {verifyingSms ? (
-                                <ActivityIndicator size="small" color="#FFFFFF" />
-                            ) : (
-                                <Text style={styles.primaryButtonText}>Verify & Continue</Text>
-                            )}
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={styles.cancelButtonModal}
-                            onPress={() => setIs2FaModalVisible(false)}
-                        >
-                            <Text style={styles.cancelButtonText}>Cancel</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
         </View>
     );
 }
@@ -443,63 +353,5 @@ const styles = StyleSheet.create({
         color: '#FF4B82',
         fontWeight: '600',
         textDecorationLine: 'underline',
-    },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.85)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 24,
-    },
-    modalContent: {
-        width: '100%',
-        backgroundColor: '#1C1C1E',
-        borderRadius: 24,
-        padding: 24,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.1)',
-    },
-    modalTitle: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: '#FFFFFF',
-        marginBottom: 8,
-    },
-    modalSubtitle: {
-        fontSize: 13,
-        color: '#94A3B8',
-        textAlign: 'center',
-        marginBottom: 20,
-    },
-    modalInput: {
-        width: '100%',
-        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-        borderRadius: 16,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        color: '#FFFFFF',
-        fontSize: 18,
-        textAlign: 'center',
-        letterSpacing: 4,
-        marginBottom: 20,
-    },
-    primaryButtonModal: {
-        width: '100%',
-        backgroundColor: '#FF4B82',
-        paddingVertical: 14,
-        borderRadius: 30,
-        alignItems: 'center',
-    },
-    cancelButtonModal: {
-        marginTop: 12,
-        paddingVertical: 10,
-    },
-    cancelButtonText: {
-        color: '#94A3B8',
-        fontSize: 14,
-        fontWeight: '600',
     },
 });

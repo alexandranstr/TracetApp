@@ -21,10 +21,6 @@ public class AuthController(IProfileService profiles, IAccountService accounts) 
     public async Task<IActionResult> UpdateProfile(UpdateProfileRequest request, CancellationToken cancellationToken) =>
         Respond(await profiles.UpdateAsync(CurrentUserId, request, cancellationToken));
 
-    [HttpPut("toggle-2fa")]
-    public async Task<IActionResult> ToggleTwoFactor(ToggleTwoFactorRequest request, CancellationToken cancellationToken) =>
-        Respond(await profiles.SetTwoFactorAsync(CurrentUserId, request.Enable, cancellationToken));
-
     [AllowAnonymous]
     [HttpPost("username-sign-in")]
     public async Task<IActionResult> SignInWithUsername(UsernameSignInRequest request, CancellationToken cancellationToken) =>

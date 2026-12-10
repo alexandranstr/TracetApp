@@ -13,8 +13,6 @@ public interface IProfileService
 
     Task<Result<UserProfile>> UpdateAsync(string userId, UpdateProfileRequest request, CancellationToken cancellationToken = default);
 
-    Task<Result<TwoFactorStatus>> SetTwoFactorAsync(string userId, bool enable, CancellationToken cancellationToken = default);
-
 }
 
 public sealed class ProfileService(IAppDbContext db, StorageSettings storage) : IProfileService
@@ -65,28 +63,12 @@ public sealed class ProfileService(IAppDbContext db, StorageSettings storage) : 
         if (request.PhotoUrl is not null)
             user.PhotoUrl = NullIfBlank(request.PhotoUrl);
         if (request.PhoneNumber is not null)
-        {
             user.PhoneNumber = NullIfBlank(request.PhoneNumber);
-            user.IsPhoneVerified = user.PhoneNumber is not null;
-        }
         if (request.HomeCountry is not null)
             user.HomeCountry = request.HomeCountry;
 
         await db.SaveChangesAsync(cancellationToken);
         return UserProfile.From(user);
-    }
-
-    public async Task<Result<TwoFactorStatus>> SetTwoFactorAsync(string userId, bool enable, CancellationToken cancellationToken = default)
-    {
-        var user = await FindAsync(userId, cancellationToken);
-        if (user is null)
-            return Error.NotFound("User not found.");
-        if (enable && (string.IsNullOrWhiteSpace(user.PhoneNumber) || !user.IsPhoneVerified))
-            return Error.Validation("Please add and verify a phone number before enabling 2FA.");
-
-        user.IsTwoFactorEnabled = enable;
-        await db.SaveChangesAsync(cancellationToken);
-        return new TwoFactorStatus(user.IsTwoFactorEnabled);
     }
 
     private Task<User?> FindAsync(string userId, CancellationToken cancellationToken) =>

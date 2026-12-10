@@ -6,8 +6,6 @@ export interface UserProfile {
     photoUrl?: string | null;
     homeCountry?: string | null;
     phoneNumber?: string | null;
-    isTwoFactorEnabled: boolean;
-    isPhoneVerified: boolean;
     isPrivateProfile: boolean;
     createdAt: string;
 }

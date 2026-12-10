@@ -735,13 +735,7 @@ namespace Tracet.Infrastructure.Persistence.Migrations
                     b.Property<string>("HomeCountry")
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("IsPhoneVerified")
-                        .HasColumnType("INTEGER");
-
                     b.Property<bool>("IsPrivateProfile")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("IsTwoFactorEnabled")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("PhoneNumber")
