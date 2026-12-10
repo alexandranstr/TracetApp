@@ -47,3 +47,11 @@ test('only the owner can delete their file', async () => {
     await assertFails(storageFor('bob').ref('pins/alice/keep.jpg').delete());
     await assertSucceeds(storageFor('alice').ref('pins/alice/keep.jpg').delete());
 });
+
+test('a signed-in user can open a photo but only list their own folder', async () => {
+    await env.withSecurityRulesDisabled((ctx) => ctx.storage().ref('pins/alice/shared.jpg').put(jpeg, asJpeg));
+    await assertSucceeds(storageFor('bob').ref('pins/alice/shared.jpg').getDownloadURL());
+    await assertFails(storageFor('bob').ref('pins/alice').listAll());
+    await assertFails(storageFor('bob').ref('chat/alice').listAll());
+    await assertSucceeds(storageFor('alice').ref('pins/alice').listAll());
+});

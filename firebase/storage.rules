@@ -5,7 +5,9 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /{folder}/{userId}/{fileName} {
-      allow read: if request.auth != null;
+      // Anyone signed in can open a photo they were given the link to; only the owner can list a folder.
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.auth.uid == userId;
 
       allow create, update: if request.auth != null
         && request.auth.uid == userId
