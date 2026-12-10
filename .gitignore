@@ -350,3 +350,6 @@ backend/data/
 
 # macOS
 .DS_Store
+
+# Local iOS builds
+frontend/build/
