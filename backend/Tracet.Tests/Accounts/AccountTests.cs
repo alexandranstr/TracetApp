@@ -156,4 +156,17 @@ public class AccountTests : IClassFixture<TracetApiFactory>
             .Where(lt => lt.LocationId == locationId).ToDictionaryAsync(lt => lt.TagId, lt => lt.TagCount));
         Assert.Equal(new Dictionary<int, int> { [1] = 1 }, counts);
     }
+
+    [Fact]
+    public async Task A_deleted_account_cannot_be_brought_back_by_its_old_sign_in()
+    {
+        var leaving = await _api.CreateUserAsync("gone");
+        var client = _api.ClientFor(leaving);
+        await client.DeleteAsync("/api/auth/account");
+
+        var sync = await client.PostAsync("/api/auth/sync", null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, sync.StatusCode);
+        Assert.False(await _api.WithDbAsync(db => db.Users.AnyAsync(u => u.Id == leaving)));
+    }
 }

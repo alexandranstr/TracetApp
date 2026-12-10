@@ -33,6 +33,27 @@ public sealed class FirebaseIdentityProvider(HttpClient http, IConfiguration con
         }
     }
 
+    public async Task<bool> UserExistsAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        // Without the admin key there is nothing to ask, so a valid sign-in is trusted.
+        if (FirebaseApp.DefaultInstance is null) return true;
+
+        try
+        {
+            await FirebaseAuth.DefaultInstance.GetUserAsync(userId, cancellationToken);
+            return true;
+        }
+        catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
+        {
+            return false;
+        }
+        catch (FirebaseException ex)
+        {
+            logger.LogWarning(ex, "Could not check whether a Firebase user exists");
+            return true;
+        }
+    }
+
     public async Task<string?> SignInWithPasswordAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         var apiKey = configuration[ApiKeySetting];

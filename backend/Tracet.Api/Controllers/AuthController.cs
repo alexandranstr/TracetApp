@@ -11,7 +11,7 @@ public class AuthController(IProfileService profiles, IAccountService accounts) 
 {
     [HttpPost("sync")]
     public async Task<IActionResult> Sync(CancellationToken cancellationToken) =>
-        Ok(await profiles.SyncAsync(CurrentUserId, User.GetEmail(), User.GetName(), cancellationToken));
+        Respond(await profiles.SyncAsync(CurrentUserId, User.GetEmail(), User.GetName(), cancellationToken));
 
     [HttpGet("profile")]
     public async Task<IActionResult> GetProfile(CancellationToken cancellationToken) =>

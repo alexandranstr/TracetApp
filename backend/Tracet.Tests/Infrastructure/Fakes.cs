@@ -17,6 +17,9 @@ public sealed class FakeIdentityProvider : IIdentityProvider
         return Task.CompletedTask;
     }
 
+    public Task<bool> UserExistsAsync(string userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(!DeletedUsers.Contains(userId));
+
     public Task<string?> SignInWithPasswordAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         if (!Available) throw new IdentityUnavailableException("Firebase said API key not valid AIza-secret-detail");

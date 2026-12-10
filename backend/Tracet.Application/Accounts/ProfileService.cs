@@ -7,7 +7,7 @@ namespace Tracet.Application.Accounts;
 
 public interface IProfileService
 {
-    Task<UserProfile> SyncAsync(string userId, string? email, string? name, CancellationToken cancellationToken = default);
+    Task<Result<UserProfile>> SyncAsync(string userId, string? email, string? name, CancellationToken cancellationToken = default);
 
     Task<Result<UserProfile>> GetAsync(string userId, CancellationToken cancellationToken = default);
 
@@ -15,14 +15,20 @@ public interface IProfileService
 
 }
 
-public sealed class ProfileService(IAppDbContext db, StorageSettings storage) : IProfileService
+public sealed class ProfileService(IAppDbContext db, StorageSettings storage, IIdentityProvider identity) : IProfileService
 {
     private const string ProfilePhotoFolder = "profiles";
 
-    public async Task<UserProfile> SyncAsync(string userId, string? email, string? name, CancellationToken cancellationToken = default)
+    public async Task<Result<UserProfile>> SyncAsync(string userId, string? email, string? name, CancellationToken cancellationToken = default)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
-                   ?? db.Users.Add(new User { Id = userId, CreatedAt = DateTime.UtcNow }).Entity;
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+        {
+            // A sign-in token stays valid for up to an hour after the account is deleted.
+            if (!await identity.UserExistsAsync(userId, cancellationToken))
+                return Error.Unauthorized("This account no longer exists.");
+            user = db.Users.Add(new User { Id = userId, CreatedAt = DateTime.UtcNow }).Entity;
+        }
 
         user.Email = email ?? string.Empty;
         if (string.IsNullOrEmpty(user.DisplayName) && !string.IsNullOrEmpty(name))
