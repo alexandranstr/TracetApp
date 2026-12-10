@@ -101,7 +101,10 @@ public sealed class FriendshipService(IAppDbContext db) : IFriendshipService
         request.Status = FriendshipStatus.Pending;
         request.RequestedAt = DateTime.UtcNow;
 
-        await db.SaveChangesAsync(cancellationToken);
+        if (!await db.SaveUnlessDuplicateAsync(db.Friendships.Entry(request),
+                () => db.Friendships.AnyAsync(FriendshipQueries.Between(senderId, receiverId), cancellationToken),
+                cancellationToken))
+            return Error.Validation("An active friend request already exists or you are already friends.");
         return Result.Success();
     }
 

@@ -61,6 +61,35 @@ public class AppDbContext : DbContext, IAppDbContext
             .HasIndex(h => new { h.UserId, h.Provider, h.Timestamp })
             .IsDescending();
 
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Username)
+            .IsUnique()
+            .HasFilter("\"Username\" <> ''");
+
+        modelBuilder.Entity<Location>()
+            .HasIndex(l => l.GooglePlaceId)
+            .IsUnique()
+            .HasFilter("\"GooglePlaceId\" IS NOT NULL AND \"GooglePlaceId\" <> ''");
+
+        modelBuilder.Entity<BlockedUser>()
+            .HasIndex(b => new { b.UserId, b.BlockedUserId })
+            .IsUnique();
+
+        // One row per pair of people, whichever of them started it.
+        modelBuilder.Entity<Friendship>()
+            .Property<string>("PairKey")
+            .HasComputedColumnSql(PairKey("UserId", "FriendId"), stored: false);
+        modelBuilder.Entity<Friendship>()
+            .HasIndex("PairKey")
+            .IsUnique();
+
+        modelBuilder.Entity<Conversation>()
+            .Property<string>("PairKey")
+            .HasComputedColumnSql(PairKey("User1Id", "User2Id"), stored: false);
+        modelBuilder.Entity<Conversation>()
+            .HasIndex("PairKey")
+            .IsUnique();
+
         modelBuilder.Entity<Friendship>()
             .Property(f => f.Status)
             .HasConversion(
@@ -162,4 +191,8 @@ public class AppDbContext : DbContext, IAppDbContext
             new LocationTag { LocationId = 16, TagId = 5, TagCount = 3 }
         );
     }
+
+    private static string PairKey(string first, string second) =>
+        $"CASE WHEN \"{first}\" < \"{second}\" THEN \"{first}\" || '|' || \"{second}\" ELSE \"{second}\" || '|' || \"{first}\" END";
+
 }

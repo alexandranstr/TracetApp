@@ -28,6 +28,7 @@ public class TracetApiFactory : WebApplicationFactory<Program>
     public FakeAiModel Gemini { get; } = new("gemini");
     public FakeAiModel Tracey { get; } = new("tracey");
     public FakePlacesProvider Places { get; } = new();
+    public RaceInjector Race { get; } = new();
 
     public TracetApiFactory()
     {
@@ -45,7 +46,7 @@ public class TracetApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-            services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
+            services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection).AddInterceptors(Race));
             services.RemoveAll<IIdentityProvider>();
             services.RemoveAll<IFileStorage>();
             services.AddSingleton<IIdentityProvider>(Identity);

@@ -67,7 +67,11 @@ public sealed class ProfileService(IAppDbContext db, StorageSettings storage) : 
         if (request.HomeCountry is not null)
             user.HomeCountry = request.HomeCountry;
 
-        await db.SaveChangesAsync(cancellationToken);
+        var chosen = user.Username;
+        if (!await db.SaveUnlessDuplicateAsync(db.Users.Entry(user),
+                () => db.Users.AnyAsync(u => u.Username == chosen && u.Id != userId, cancellationToken),
+                cancellationToken))
+            return Error.Validation("Username is already taken.");
         return UserProfile.From(user);
     }
 

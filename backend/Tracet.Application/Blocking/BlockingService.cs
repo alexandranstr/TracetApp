@@ -19,13 +19,15 @@ public sealed class BlockingService(IAppDbContext db, ISocialGraph socialGraph) 
         if (await socialGraph.HasBlockedAsync(userId, targetUserId, cancellationToken))
             return Error.Validation("User is already blocked.");
 
-        db.BlockedUsers.Add(new BlockedUser
+        var block = db.BlockedUsers.Add(new BlockedUser
         {
             UserId = userId,
             BlockedUserId = targetUserId,
             BlockedAt = DateTime.UtcNow
         });
-        await db.SaveChangesAsync(cancellationToken);
+        if (!await db.SaveUnlessDuplicateAsync(block,
+                () => socialGraph.HasBlockedAsync(userId, targetUserId, cancellationToken), cancellationToken))
+            return Error.Validation("User is already blocked.");
         return Result.Success();
     }
 

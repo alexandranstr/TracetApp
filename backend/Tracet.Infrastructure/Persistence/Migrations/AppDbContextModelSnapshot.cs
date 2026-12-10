@@ -70,7 +70,8 @@ namespace Tracet.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BlockedUserId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "BlockedUserId")
+                        .IsUnique();
 
                     b.ToTable("BlockedUsers");
                 });
@@ -94,6 +95,11 @@ namespace Tracet.Infrastructure.Persistence.Migrations
                     b.Property<string>("MessageColor")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PairKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("TEXT")
+                        .HasComputedColumnSql("CASE WHEN \"User1Id\" < \"User2Id\" THEN \"User1Id\" || '|' || \"User2Id\" ELSE \"User2Id\" || '|' || \"User1Id\" END", false);
+
                     b.Property<string>("User1Id")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -103,6 +109,9 @@ namespace Tracet.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PairKey")
+                        .IsUnique();
 
                     b.HasIndex("User1Id");
 
@@ -121,6 +130,11 @@ namespace Tracet.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PairKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("TEXT")
+                        .HasComputedColumnSql("CASE WHEN \"UserId\" < \"FriendId\" THEN \"UserId\" || '|' || \"FriendId\" ELSE \"FriendId\" || '|' || \"UserId\" END", false);
+
                     b.Property<DateTime>("RequestedAt")
                         .HasColumnType("TEXT");
 
@@ -133,6 +147,9 @@ namespace Tracet.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PairKey")
+                        .IsUnique();
 
                     b.HasIndex("FriendId", "Status");
 
@@ -177,6 +194,10 @@ namespace Tracet.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GooglePlaceId")
+                        .IsUnique()
+                        .HasFilter("\"GooglePlaceId\" IS NOT NULL AND \"GooglePlaceId\" <> ''");
 
                     b.HasIndex("Latitude", "Longitude");
 
@@ -749,6 +770,10 @@ namespace Tracet.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasFilter("\"Username\" <> ''");
 
                     b.ToTable("Users");
                 });

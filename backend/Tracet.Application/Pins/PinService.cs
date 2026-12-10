@@ -165,17 +165,26 @@ public sealed class PinService(
                  Math.Abs(l.Longitude - input.Longitude) < SamePlaceTolerance,
             cancellationToken);
 
-        location ??= db.Locations.Add(new Location
+        if (location is null)
         {
-            Latitude = input.Latitude,
-            Longitude = input.Longitude,
-            CityName = input.CityName ?? string.Empty,
-            CountryName = input.CountryName ?? string.Empty,
-            Address = input.Address,
-            PlaceName = input.PlaceName,
-            EntityType = input.EntityType,
-            GooglePlaceId = input.GooglePlaceId
-        }).Entity;
+            var added = db.Locations.Add(new Location
+            {
+                Latitude = input.Latitude,
+                Longitude = input.Longitude,
+                CityName = input.CityName ?? string.Empty,
+                CountryName = input.CountryName ?? string.Empty,
+                Address = input.Address,
+                PlaceName = input.PlaceName,
+                EntityType = input.EntityType,
+                GooglePlaceId = string.IsNullOrEmpty(input.GooglePlaceId) ? null : input.GooglePlaceId
+            });
+            location = added.Entity;
+
+            if (location.GooglePlaceId is { } placeId &&
+                !await db.SaveUnlessDuplicateAsync(added,
+                    () => db.Locations.AnyAsync(l => l.GooglePlaceId == placeId, cancellationToken), cancellationToken))
+                location = await db.Locations.FirstAsync(l => l.GooglePlaceId == placeId, cancellationToken);
+        }
 
         if (string.IsNullOrEmpty(location.Category) && PinCategories.IsValid(category))
             location.Category = category;
