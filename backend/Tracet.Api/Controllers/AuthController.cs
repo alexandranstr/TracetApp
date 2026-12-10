@@ -6,7 +6,7 @@ using Tracet.Api.Extensions;
 
 namespace Tracet.Api.Controllers;
 
-[EnableRateLimiting(RateLimitPolicies.Auth)]
+[EnableRateLimiting(RateLimitPolicies.Global)]
 public class AuthController(IProfileService profiles, IAccountService accounts) : ApiController
 {
     [HttpPost("sync")]
@@ -22,6 +22,7 @@ public class AuthController(IProfileService profiles, IAccountService accounts) 
         Respond(await profiles.UpdateAsync(CurrentUserId, request, cancellationToken));
 
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("username-sign-in")]
     public async Task<IActionResult> SignInWithUsername(UsernameSignInRequest request, CancellationToken cancellationToken) =>
         Respond(await accounts.SignInWithUsernameAsync(request.Username!, request.Password!, cancellationToken));

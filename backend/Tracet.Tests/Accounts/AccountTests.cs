@@ -201,4 +201,17 @@ public class AccountTests : IClassFixture<TracetApiFactory>
         Assert.Contains((alice, first), _api.Storage.DeletedFiles);
         Assert.DoesNotContain((alice, second), _api.Storage.DeletedFiles);
     }
+
+    [Fact]
+    public async Task Profile_actions_are_not_held_to_the_sign_in_limit()
+    {
+        var alice = await _api.CreateUserAsync("busy");
+        var client = _api.ClientFor(alice);
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 15; i++)
+            statuses.Add((await client.GetAsync("/api/auth/profile")).StatusCode);
+
+        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.OK, s));
+    }
 }
