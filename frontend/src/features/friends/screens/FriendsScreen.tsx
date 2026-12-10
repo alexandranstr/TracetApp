@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import {
     StyleSheet,
     View,
@@ -10,53 +10,17 @@ import {
     ActivityIndicator,
     ScrollView,
     StatusBar,
-    Animated,
-    Modal,
-    TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Photo from '../../../shared/components/Photo';
 import { useFriends, useUserSearch } from '../useFriends';
-import { resolveImageUri } from '../../../shared/imageUpload';
 import type { ScreenProps } from '../../../navigation/types';
+import AnimatedCard from '../components/AnimatedCard';
+import EmptyState from '../components/EmptyState';
+import FriendsTabs, { FriendsTab } from '../components/FriendsTabs';
+import FullPhotoModal from '../components/FullPhotoModal';
+import UserCard from '../components/UserCard';
 
 const PINK_ACCENT = '#FF2D55';
-
-function AnimatedCard({ children, index, delay = 60 }: { children: React.ReactNode; index: number; delay?: number }) {
-    const fadeAnim = useRef(new Animated.Value(0)).current;
-    const slideAnim = useRef(new Animated.Value(16)).current;
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            Animated.parallel([
-                Animated.timing(fadeAnim, {
-                    toValue: 1,
-                    duration: 300,
-                    useNativeDriver: true,
-                }),
-                Animated.spring(slideAnim, {
-                    toValue: 0,
-                    tension: 60,
-                    friction: 8,
-                    useNativeDriver: true,
-                }),
-            ]).start();
-        }, Math.min(index * delay, 300));
-
-        return () => clearTimeout(timer);
-    }, [index, delay, fadeAnim, slideAnim]);
-
-    return (
-        <Animated.View
-            style={{
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }],
-            }}
-        >
-            {children}
-        </Animated.View>
-    );
-}
 
 export default function FriendsScreen({ navigation, route }: ScreenProps<'Friends'>) {
     const currentUserId = route?.params?.currentUserId;
@@ -74,34 +38,12 @@ export default function FriendsScreen({ navigation, route }: ScreenProps<'Friend
     } = useFriends();
 
     const [isSearchFocused, setIsSearchFocused] = useState(false);
-    const [activeTab, setActiveTab] = useState<'friends' | 'requests' | 'sent' | 'blocked'>('friends');
+    const [activeTab, setActiveTab] = useState<FriendsTab>('friends');
     const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
 
     const sendFriendRequest = async (receiverId: string) => {
         await sendRequest(receiverId);
         markRequested(receiverId);
-    };
-
-    const renderAvatar = (photoUrl?: string) => {
-        const resolvedUri = resolveImageUri(photoUrl);
-
-        return (
-            <TouchableOpacity
-                style={styles.avatarContainer}
-                activeOpacity={resolvedUri ? 0.8 : 1}
-                onPress={() => {
-                    if (resolvedUri) setSelectedImageUri(resolvedUri);
-                }}
-            >
-                {resolvedUri ? (
-                    <Photo uri={resolvedUri} style={styles.avatarImage} />
-                ) : (
-                    <View style={styles.avatarPlaceholder}>
-                        <Ionicons name="person" size={20} color="#A1A1AA" />
-                    </View>
-                )}
-            </TouchableOpacity>
-        );
     };
 
     return (
@@ -152,95 +94,16 @@ export default function FriendsScreen({ navigation, route }: ScreenProps<'Friend
             </View>
 
             {searchQuery.trim().length === 0 && (
-                <View style={styles.tabsWrapper}>
-                    <View style={styles.tabRow}>
-                        <TouchableOpacity
-                            style={[styles.tabItem, activeTab === 'friends' && styles.tabItemActive]}
-                            onPress={() => setActiveTab('friends')}
-                            activeOpacity={0.7}
-                        >
-                            <Ionicons
-                                name="people"
-                                size={18}
-                                color={activeTab === 'friends' ? PINK_ACCENT : '#71717A'}
-                                style={{ marginRight: 6 }}
-                            />
-                            <Text style={[styles.tabText, activeTab === 'friends' && styles.tabTextActive]}>
-                                Friends
-                            </Text>
-                            <View style={[styles.tabBadge, activeTab === 'friends' && styles.tabBadgeActive]}>
-                                <Text style={[styles.tabBadgeText, activeTab === 'friends' && styles.tabBadgeTextActive]}>
-                                    {friends.length}
-                                </Text>
-                            </View>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[styles.tabItem, activeTab === 'requests' && styles.tabItemActive]}
-                            onPress={() => setActiveTab('requests')}
-                            activeOpacity={0.7}
-                        >
-                            <Ionicons
-                                name="mail"
-                                size={18}
-                                color={activeTab === 'requests' ? PINK_ACCENT : '#71717A'}
-                                style={{ marginRight: 6 }}
-                            />
-                            <Text style={[styles.tabText, activeTab === 'requests' && styles.tabTextActive]}>
-                                Requests
-                            </Text>
-                            {incomingRequests.length > 0 && (
-                                <View style={styles.badgeCount}>
-                                    <Text style={styles.badgeText}>{incomingRequests.length}</Text>
-                                </View>
-                            )}
-                        </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.tabRow}>
-                        <TouchableOpacity
-                            style={[styles.tabItem, activeTab === 'sent' && styles.tabItemActive]}
-                            onPress={() => setActiveTab('sent')}
-                            activeOpacity={0.7}
-                        >
-                            <Ionicons
-                                name="paper-plane"
-                                size={18}
-                                color={activeTab === 'sent' ? PINK_ACCENT : '#71717A'}
-                                style={{ marginRight: 6 }}
-                            />
-                            <Text style={[styles.tabText, activeTab === 'sent' && styles.tabTextActive]}>
-                                Sent
-                            </Text>
-                            <View style={[styles.tabBadge, activeTab === 'sent' && styles.tabBadgeActive]}>
-                                <Text style={[styles.tabBadgeText, activeTab === 'sent' && styles.tabBadgeTextActive]}>
-                                    {outgoingRequests.length}
-                                </Text>
-                            </View>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[styles.tabItem, activeTab === 'blocked' && styles.tabItemActive]}
-                            onPress={() => setActiveTab('blocked')}
-                            activeOpacity={0.7}
-                        >
-                            <Ionicons
-                                name="ban"
-                                size={18}
-                                color={activeTab === 'blocked' ? PINK_ACCENT : '#71717A'}
-                                style={{ marginRight: 6 }}
-                            />
-                            <Text style={[styles.tabText, activeTab === 'blocked' && styles.tabTextActive]}>
-                                Blocked
-                            </Text>
-                            <View style={[styles.tabBadge, activeTab === 'blocked' && styles.tabBadgeActive]}>
-                                <Text style={[styles.tabBadgeText, activeTab === 'blocked' && styles.tabBadgeTextActive]}>
-                                    {blockedUsers.length}
-                                </Text>
-                            </View>
-                        </TouchableOpacity>
-                    </View>
-                </View>
+                <FriendsTabs
+                    active={activeTab}
+                    onChange={setActiveTab}
+                    counts={{
+                        friends: friends.length,
+                        requests: incomingRequests.length,
+                        sent: outgoingRequests.length,
+                        blocked: blockedUsers.length,
+                    }}
+                />
             )}
 
             {searchQuery.trim().length >= 1 ? (
@@ -258,52 +121,32 @@ export default function FriendsScreen({ navigation, route }: ScreenProps<'Friend
                     }
                     ListEmptyComponent={
                         !isSearching ? (
-                            <AnimatedCard index={0} delay={0}>
-                                <View style={styles.emptyStateContainer}>
-                                    <View style={styles.emptyIconContainer}>
-                                        <Ionicons name="search-outline" size={40} color="#3F3F46" />
-                                    </View>
-                                    <Text style={styles.emptyTitle}>No users found</Text>
-                                    <Text style={styles.emptyText}>Try searching for "{searchQuery}"</Text>
-                                </View>
-                            </AnimatedCard>
+                            <EmptyState icon="search-outline" title="No users found" text={`Try searching for "${searchQuery}"`} />
                         ) : null
                     }
                     renderItem={({ item, index }) => (
-                        <AnimatedCard index={index} delay={60}>
-                            <View style={styles.glassCard}>
-                                <View style={styles.userInfo}>
-                                    {renderAvatar(item.photoUrl)}
-                                    <View style={styles.userTextContainer}>
-                                        <Text style={styles.displayNameText}>
-                                            {item.displayName || item.username}
-                                        </Text>
-                                        <Text style={styles.usernameText}>@{item.username}</Text>
-                                    </View>
+                        <UserCard index={index} photoUrl={item.photoUrl} displayName={item.displayName} username={item.username} onPhotoPress={setSelectedImageUri}>
+                            {item.status === 'pending_sent' ? (
+                                <View style={styles.pendingBadge}>
+                                    <Ionicons name="time-outline" size={12} color="#A1A1AA" style={{ marginRight: 4 }} />
+                                    <Text style={styles.pendingText}>Requested</Text>
                                 </View>
-
-                                {item.status === 'pending_sent' ? (
-                                    <View style={styles.pendingBadge}>
-                                        <Ionicons name="time-outline" size={12} color="#A1A1AA" style={{ marginRight: 4 }} />
-                                        <Text style={styles.pendingText}>Requested</Text>
-                                    </View>
-                                ) : item.status === 'friends' ? (
-                                    <View style={styles.friendsBadge}>
-                                        <Ionicons name="checkmark-circle" size={14} color="#34C759" />
-                                        <Text style={styles.friendsText}>Friends</Text>
-                                    </View>
-                                ) : (
-                                    <TouchableOpacity
-                                        style={styles.addBtn}
-                                        onPress={() => sendFriendRequest(item.id)}
-                                        activeOpacity={0.8}
-                                    >
-                                        <Ionicons name="person-add" size={14} color="#FFFFFF" />
-                                        <Text style={styles.addBtnText}>Add</Text>
-                                    </TouchableOpacity>
-                                )}
-                            </View>
-                        </AnimatedCard>
+                            ) : item.status === 'friends' ? (
+                                <View style={styles.friendsBadge}>
+                                    <Ionicons name="checkmark-circle" size={14} color="#34C759" />
+                                    <Text style={styles.friendsText}>Friends</Text>
+                                </View>
+                            ) : (
+                                <TouchableOpacity
+                                    style={styles.addBtn}
+                                    onPress={() => sendFriendRequest(item.id)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Ionicons name="person-add" size={14} color="#FFFFFF" />
+                                    <Text style={styles.addBtnText}>Add</Text>
+                                </TouchableOpacity>
+                            )}
+                        </UserCard>
                     )}
                 />
             ) : (
@@ -312,54 +155,34 @@ export default function FriendsScreen({ navigation, route }: ScreenProps<'Friend
                         <View>
                             {friends.length > 0 ? (
                                 friends.map((friend, idx) => (
-                                    <AnimatedCard key={friend.id || idx.toString()} index={idx} delay={60}>
-                                        <View style={styles.glassCard}>
-                                            <View style={styles.userInfo}>
-                                                {renderAvatar(friend.photoUrl)}
-                                                <View style={styles.userTextContainer}>
-                                                    <Text style={styles.displayNameText}>
-                                                        {friend.displayName || friend.username}
-                                                    </Text>
-                                                    <Text style={styles.usernameText}>@{friend.username}</Text>
-                                                </View>
-                                            </View>
-
-                                            <View style={styles.friendActions}>
-                                                <TouchableOpacity
-                                                    style={styles.iconChatBtn}
-                                                    activeOpacity={0.7}
-                                                    onPress={() => {
-                                                        navigation.navigate('ChatScreen', {
-                                                            partnerId: friend.id,
-                                                            partnerName: friend.displayName || friend.username,
-                                                            partnerPhoto: friend.photoUrl,
-                                                            currentUserId
-                                                        });
-                                                    }}
-                                                >
-                                                    <Ionicons name="chatbubble-ellipses" size={18} color={PINK_ACCENT} />
-                                                </TouchableOpacity>
-                                                <TouchableOpacity
-                                                    style={[styles.iconChatBtn, { marginLeft: 12 }]}
-                                                    activeOpacity={0.7}
-                                                    onPress={() => handleBlock(friend.id)}
-                                                >
-                                                    <Ionicons name="ban-outline" size={18} color="#EF4444" />
-                                                </TouchableOpacity>
-                                            </View>
+                                    <UserCard key={friend.id || idx.toString()} index={idx} photoUrl={friend.photoUrl} displayName={friend.displayName} username={friend.username} onPhotoPress={setSelectedImageUri}>
+                                        <View style={styles.friendActions}>
+                                            <TouchableOpacity
+                                                style={styles.iconChatBtn}
+                                                activeOpacity={0.7}
+                                                onPress={() => {
+                                                    navigation.navigate('ChatScreen', {
+                                                        partnerId: friend.id,
+                                                        partnerName: friend.displayName || friend.username,
+                                                        partnerPhoto: friend.photoUrl,
+                                                        currentUserId
+                                                    });
+                                                }}
+                                            >
+                                                <Ionicons name="chatbubble-ellipses" size={18} color={PINK_ACCENT} />
+                                            </TouchableOpacity>
+                                            <TouchableOpacity
+                                                style={[styles.iconChatBtn, { marginLeft: 12 }]}
+                                                activeOpacity={0.7}
+                                                onPress={() => handleBlock(friend.id)}
+                                            >
+                                                <Ionicons name="ban-outline" size={18} color="#EF4444" />
+                                            </TouchableOpacity>
                                         </View>
-                                    </AnimatedCard>
+                                    </UserCard>
                                 ))
                             ) : (
-                                <AnimatedCard index={0} delay={0}>
-                                    <View style={styles.emptyStateContainer}>
-                                        <View style={styles.emptyIconContainer}>
-                                            <Ionicons name="people-outline" size={40} color="#3F3F46" />
-                                        </View>
-                                        <Text style={styles.emptyTitle}>No friends yet</Text>
-                                        <Text style={styles.emptyText}>Search for people to connect with</Text>
-                                    </View>
-                                </AnimatedCard>
+                                <EmptyState icon="people-outline" title="No friends yet" text="Search for people to connect with" />
                             )}
                         </View>
                     )}
@@ -368,47 +191,27 @@ export default function FriendsScreen({ navigation, route }: ScreenProps<'Friend
                         <View>
                             {incomingRequests.length > 0 ? (
                                 incomingRequests.map((req, idx) => (
-                                    <AnimatedCard key={req.id || idx.toString()} index={idx} delay={60}>
-                                        <View style={styles.glassCard}>
-                                            <View style={styles.userInfo}>
-                                                {renderAvatar(req.photoUrl)}
-                                                <View style={styles.userTextContainer}>
-                                                    <Text style={styles.displayNameText}>
-                                                        {req.displayName || req.username}
-                                                    </Text>
-                                                    <Text style={styles.usernameText}>@{req.username}</Text>
-                                                </View>
-                                            </View>
-
-                                            <View style={styles.actionRow}>
-                                                <TouchableOpacity
-                                                    style={[styles.actionBtn, styles.acceptBtn]}
-                                                    onPress={() => respondToRequest(req.senderId, 'accept')}
-                                                    activeOpacity={0.7}
-                                                >
-                                                    <Ionicons name="checkmark" size={18} color="#FFFFFF" />
-                                                </TouchableOpacity>
-                                                <TouchableOpacity
-                                                    style={[styles.actionBtn, styles.declineBtn]}
-                                                    onPress={() => respondToRequest(req.senderId, 'decline')}
-                                                    activeOpacity={0.7}
-                                                >
-                                                    <Ionicons name="close" size={18} color="#A1A1AA" />
-                                                </TouchableOpacity>
-                                            </View>
+                                    <UserCard key={req.id || idx.toString()} index={idx} photoUrl={req.photoUrl} displayName={req.displayName} username={req.username} onPhotoPress={setSelectedImageUri}>
+                                        <View style={styles.actionRow}>
+                                            <TouchableOpacity
+                                                style={[styles.actionBtn, styles.acceptBtn]}
+                                                onPress={() => respondToRequest(req.senderId, 'accept')}
+                                                activeOpacity={0.7}
+                                            >
+                                                <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+                                            </TouchableOpacity>
+                                            <TouchableOpacity
+                                                style={[styles.actionBtn, styles.declineBtn]}
+                                                onPress={() => respondToRequest(req.senderId, 'decline')}
+                                                activeOpacity={0.7}
+                                            >
+                                                <Ionicons name="close" size={18} color="#A1A1AA" />
+                                            </TouchableOpacity>
                                         </View>
-                                    </AnimatedCard>
+                                    </UserCard>
                                 ))
                             ) : (
-                                <AnimatedCard index={0} delay={0}>
-                                    <View style={styles.emptyStateContainer}>
-                                        <View style={styles.emptyIconContainer}>
-                                            <Ionicons name="mail-open-outline" size={40} color="#3F3F46" />
-                                        </View>
-                                        <Text style={styles.emptyTitle}>No pending requests</Text>
-                                        <Text style={styles.emptyText}>When someone adds you, it will show up here</Text>
-                                    </View>
-                                </AnimatedCard>
+                                <EmptyState icon="mail-open-outline" title="No pending requests" text="When someone adds you, it will show up here" />
                             )}
                         </View>
                     )}
@@ -417,35 +220,15 @@ export default function FriendsScreen({ navigation, route }: ScreenProps<'Friend
                         <View>
                             {outgoingRequests.length > 0 ? (
                                 outgoingRequests.map((req, idx) => (
-                                    <AnimatedCard key={req.id || idx.toString()} index={idx} delay={60}>
-                                        <View style={styles.glassCard}>
-                                            <View style={styles.userInfo}>
-                                                {renderAvatar(req.photoUrl)}
-                                                <View style={styles.userTextContainer}>
-                                                    <Text style={styles.displayNameText}>
-                                                        {req.displayName || req.username}
-                                                    </Text>
-                                                    <Text style={styles.usernameText}>@{req.username}</Text>
-                                                </View>
-                                            </View>
-
-                                            <View style={styles.pendingBadge}>
-                                                <Ionicons name="time-outline" size={12} color="#A1A1AA" style={{ marginRight: 4 }} />
-                                                <Text style={styles.pendingText}>Waiting</Text>
-                                            </View>
+                                    <UserCard key={req.id || idx.toString()} index={idx} photoUrl={req.photoUrl} displayName={req.displayName} username={req.username} onPhotoPress={setSelectedImageUri}>
+                                        <View style={styles.pendingBadge}>
+                                            <Ionicons name="time-outline" size={12} color="#A1A1AA" style={{ marginRight: 4 }} />
+                                            <Text style={styles.pendingText}>Waiting</Text>
                                         </View>
-                                    </AnimatedCard>
+                                    </UserCard>
                                 ))
                             ) : (
-                                <AnimatedCard index={0} delay={0}>
-                                    <View style={styles.emptyStateContainer}>
-                                        <View style={styles.emptyIconContainer}>
-                                            <Ionicons name="paper-plane-outline" size={40} color="#3F3F46" />
-                                        </View>
-                                        <Text style={styles.emptyTitle}>No sent requests</Text>
-                                        <Text style={styles.emptyText}>Requests you send will show up here</Text>
-                                    </View>
-                                </AnimatedCard>
+                                <EmptyState icon="paper-plane-outline" title="No sent requests" text="Requests you send will show up here" />
                             )}
                         </View>
                     )}
@@ -454,62 +237,26 @@ export default function FriendsScreen({ navigation, route }: ScreenProps<'Friend
                         <View>
                             {blockedUsers.length > 0 ? (
                                 blockedUsers.map((user, idx) => (
-                                    <AnimatedCard key={user.blockedUserId || idx.toString()} index={idx} delay={60}>
-                                        <View style={styles.glassCard}>
-                                            <View style={styles.userInfo}>
-                                                {renderAvatar(user.photoUrl)}
-                                                <View style={styles.userTextContainer}>
-                                                    <Text style={styles.displayNameText}>
-                                                        {user.displayName || user.username}
-                                                    </Text>
-                                                    <Text style={styles.usernameText}>@{user.username}</Text>
-                                                </View>
-                                            </View>
-
-                                            <TouchableOpacity
-                                                style={styles.unblockBtn}
-                                                onPress={() => handleUnblock(user.blockedUserId)}
-                                                activeOpacity={0.7}
-                                            >
-                                                <Ionicons name="checkmark-circle" size={14} color="#34C759" />
-                                                <Text style={styles.unblockBtnText}>Unblock</Text>
-                                            </TouchableOpacity>
-                                        </View>
-                                    </AnimatedCard>
+                                    <UserCard key={user.blockedUserId || idx.toString()} index={idx} photoUrl={user.photoUrl} displayName={user.displayName} username={user.username} onPhotoPress={setSelectedImageUri}>
+                                        <TouchableOpacity
+                                            style={styles.unblockBtn}
+                                            onPress={() => handleUnblock(user.blockedUserId)}
+                                            activeOpacity={0.7}
+                                        >
+                                            <Ionicons name="checkmark-circle" size={14} color="#34C759" />
+                                            <Text style={styles.unblockBtnText}>Unblock</Text>
+                                        </TouchableOpacity>
+                                    </UserCard>
                                 ))
                             ) : (
-                                <AnimatedCard index={0} delay={0}>
-                                    <View style={styles.emptyStateContainer}>
-                                        <View style={styles.emptyIconContainer}>
-                                            <Ionicons name="ban-outline" size={40} color="#3F3F46" />
-                                        </View>
-                                        <Text style={styles.emptyTitle}>No blocked users</Text>
-                                        <Text style={styles.emptyText}>Users you block will show up here</Text>
-                                    </View>
-                                </AnimatedCard>
+                                <EmptyState icon="ban-outline" title="No blocked users" text="Users you block will show up here" />
                             )}
                         </View>
                     )}
                 </ScrollView>
             )}
 
-            <Modal
-                visible={!!selectedImageUri}
-                transparent={true}
-                animationType="fade"
-                onRequestClose={() => setSelectedImageUri(null)}
-            >
-                <TouchableWithoutFeedback onPress={() => setSelectedImageUri(null)}>
-                    <View style={styles.modalOverlay}>
-                        {selectedImageUri && (
-                            <Photo
-                                uri={selectedImageUri}
-                                style={styles.fullCircleImage}
-                            />
-                        )}
-                    </View>
-                </TouchableWithoutFeedback>
-            </Modal>
+            <FullPhotoModal uri={selectedImageUri} onClose={() => setSelectedImageUri(null)} />
         </SafeAreaView>
     );
 }
@@ -571,73 +318,6 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '500',
     },
-    tabsWrapper: {
-        marginHorizontal: 20,
-        marginBottom: 24,
-        gap: 8,
-    },
-    tabRow: {
-        flexDirection: 'row',
-        backgroundColor: 'rgba(255, 255, 255, 0.03)',
-        borderRadius: 16,
-        padding: 6,
-        gap: 6,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.06)',
-    },
-    tabItem: {
-        flex: 1,
-        paddingVertical: 12,
-        paddingHorizontal: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 12,
-        flexDirection: 'row',
-    },
-    tabItemActive: {
-        backgroundColor: 'rgba(255, 45, 85, 0.15)',
-        borderColor: 'rgba(255, 45, 85, 0.3)',
-        borderWidth: 1,
-    },
-    tabText: {
-        color: '#71717A',
-        fontSize: 14,
-        fontWeight: '600',
-    },
-    tabTextActive: {
-        color: '#FFFFFF',
-        fontWeight: '700',
-    },
-    tabBadge: {
-        backgroundColor: 'rgba(255, 255, 255, 0.06)',
-        borderRadius: 10,
-        paddingHorizontal: 7,
-        paddingVertical: 2,
-        marginLeft: 6,
-    },
-    tabBadgeActive: {
-        backgroundColor: 'rgba(255, 45, 85, 0.3)',
-    },
-    tabBadgeText: {
-        color: '#71717A',
-        fontSize: 11,
-        fontWeight: '700',
-    },
-    tabBadgeTextActive: {
-        color: '#FFFFFF',
-    },
-    badgeCount: {
-        backgroundColor: PINK_ACCENT,
-        borderRadius: 10,
-        paddingHorizontal: 7,
-        paddingVertical: 2,
-        marginLeft: 6,
-    },
-    badgeText: {
-        color: '#FFFFFF',
-        fontSize: 10,
-        fontWeight: '800',
-    },
     listContainer: {
         paddingHorizontal: 20,
         paddingBottom: 60,
@@ -652,55 +332,6 @@ const styles = StyleSheet.create({
         fontSize: 11,
         fontWeight: '800',
         letterSpacing: 1.2,
-    },
-    glassCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-        padding: 18,
-        borderRadius: 22,
-        marginBottom: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.09)',
-    },
-    userInfo: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    avatarContainer: {
-        position: 'relative',
-    },
-    avatarImage: {
-        width: 54,
-        height: 54,
-        borderRadius: 27,
-    },
-    avatarPlaceholder: {
-        width: 54,
-        height: 54,
-        borderRadius: 27,
-        backgroundColor: 'rgba(255, 255, 255, 0.08)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.12)',
-    },
-    userTextContainer: {
-        marginLeft: 16,
-        flex: 1,
-    },
-    displayNameText: {
-        color: '#FFFFFF',
-        fontWeight: '700',
-        fontSize: 15,
-        letterSpacing: 0.2,
-    },
-    usernameText: {
-        color: '#A1A1AA',
-        fontSize: 13,
-        marginTop: 2,
     },
     addBtn: {
         backgroundColor: PINK_ACCENT,
@@ -794,44 +425,4 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: '700',
     },
-    emptyStateContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 80,
-    },
-    emptyIconContainer: {
-        width: 90,
-        height: 90,
-        borderRadius: 45,
-        backgroundColor: 'rgba(255, 255, 255, 0.03)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginBottom: 20,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.06)',
-    },
-    emptyTitle: {
-        color: '#FFFFFF',
-        fontSize: 16,
-        fontWeight: '700',
-        marginBottom: 6,
-    },
-    emptyText: {
-        color: '#71717A',
-        fontSize: 13,
-        textAlign: 'center',
-    },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.85)',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    fullCircleImage: {
-        width: 280,
-        height: 280,
-        borderRadius: 140,
-        borderWidth: 2,
-        borderColor: 'rgba(255, 255, 255, 0.2)',
-    }
 });
