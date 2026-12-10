@@ -165,14 +165,11 @@ export default function CreatePinOverlay({
                         const downloadUrl = await processAndUploadImage(
                             asset.uri,
                             user?.uid || currentUserId,
-                            'pins',
-                            (progress) => {
-                                console.log(`[CreatePinOverlay] Uploading photo ${i + 1}/${result.assets.length}: ${progress}%`);
-                            }
+                            'pins'
                         );
                         processedUris.push(downloadUrl);
                     } catch (err) {
-                        console.log('Upload error:', err);
+                        console.warn('[CreatePinOverlay] Upload failed:', err);
                         const errorMsg = err instanceof Error ? err.message : 'Unknown error';
                         if (errorMsg.includes('too large')) {
                             Alert.alert('Image Too Large', 'This image exceeds the 10MB limit.');
@@ -186,7 +183,7 @@ export default function CreatePinOverlay({
                 setUploadingPhotos(false);
             }
         } catch (error) {
-            console.log('Error picking image:', error);
+            console.warn('[CreatePinOverlay] Could not pick image:', error);
             setUploadingPhotos(false);
             Alert.alert('Error', 'Could not load selected photo. Please try again.');
         }

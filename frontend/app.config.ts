@@ -24,7 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.alexandranstr.frontend',
     googleServicesFile: './firebase/google-services.json',
-    permissions: ['android.permission.RECORD_AUDIO'],
+    blockedPermissions: ['android.permission.RECORD_AUDIO'],
     config: {
       googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY },
     },
@@ -40,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     ['expo-location', { locationAlwaysAndWhenInUsePermission: 'Allow Tracet to use your location.' }],
     ['expo-build-properties', { ios: { useFrameworks: 'static', enableSceneSupport: true } }],
-    ['expo-image-picker', { photosPermission: 'Tracet needs access to your photo library to let you pick a profile picture.' }],
+    ['expo-image-picker', { photosPermission: 'Tracet needs access to your photo library to let you add photos to your pins and profile.', microphonePermission: false }],
     ['@react-native-firebase/app', { ios: { disableSPM: true } }],
     '@react-native-google-signin/google-signin',
     '@react-native-firebase/auth',
