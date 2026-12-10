@@ -14,14 +14,15 @@ import ChatScreen from '../features/chat/screens/ChatScreen';
 import AiChatScreen from '../features/ai/screens/AiChatScreen';
 import PrivacyPolicyScreen from '../features/profile/screens/PrivacyPolicyScreen';
 import SharedHistoryScreen from '../features/pins/screens/SharedHistoryScreen';
+import type { RootStackParamList } from './types';
 
-const Stack = createNativeStackNavigator();
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 type StartScreen = 'Welcome' | 'OnboardingSetup' | 'MainTab';
 
 export default function RootNavigator() {
     const [startScreen, setStartScreen] = useState<StartScreen | null>(null);
-    const navigation = useRef<NavigationContainerRef<Record<string, object | undefined>>>(null);
+    const navigation = useRef<NavigationContainerRef<RootStackParamList>>(null);
 
     useEffect(() => getAuth().onAuthStateChanged(async (user) => {
         if (!user) {

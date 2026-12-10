@@ -17,10 +17,11 @@ import { Ionicons } from '@expo/vector-icons';
 import Photo from '../../../shared/components/Photo';
 import { useConversations } from '../useChat';
 import { resolveImageUri } from '../../../shared/imageUpload';
+import type { ScreenProps } from '../../../navigation/types';
 
 const PINK_ACCENT = '#FF2D55';
 
-export default function ConversationsScreen({ navigation, route }: any) {
+export default function ConversationsScreen({ navigation, route }: ScreenProps<'Messages'>) {
     const currentUserId = route?.params?.currentUserId;
     const [searchQuery, setSearchQuery] = useState('');
     const { conversations, loading } = useConversations(searchQuery);

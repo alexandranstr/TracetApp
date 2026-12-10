@@ -18,6 +18,7 @@ import { resolveImageUri } from '../../../shared/imageUpload';
 import { photoUrls } from '../photos';
 import { Pin } from '../types';
 import { useSharedHistory } from '../useSharedHistory';
+import type { ScreenProps } from '../../../navigation/types';
 
 const PINK_ACCENT = '#FF2D55';
 
@@ -57,7 +58,7 @@ function AnimatedCard({ children, index, delay = 60 }: { children: React.ReactNo
     );
 }
 
-export default function SharedHistoryScreen({ navigation }: any) {
+export default function SharedHistoryScreen({ navigation }: ScreenProps<'SharedHistory'>) {
     const { pins, loading, loadingMore, loadMore } = useSharedHistory();
     const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
 

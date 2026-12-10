@@ -22,6 +22,8 @@ import { getAuth } from '@react-native-firebase/auth';
 import Photo from '../../../shared/components/Photo';
 import { useAuth } from '../useAuth';
 import { imagePickerOptions, processAndUploadImage } from '../../../shared/imageUpload';
+import type { ScreenProps } from '../../../navigation/types';
+import { errorMessage } from '../../../shared/errors';
 
 const { width, height } = Dimensions.get('window');
 
@@ -40,7 +42,7 @@ const COUNTRIES = [
     'Tunisia', 'Turkey', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Vietnam'
 ];
 
-export default function OnboardingSetupScreen({ navigation }: any) {
+export default function OnboardingSetupScreen({ navigation }: ScreenProps<'OnboardingSetup'>) {
     const { completeProfile } = useAuth();
     const [fullName, setFullName] = useState('');
     const [username, setUsername] = useState('');
@@ -102,8 +104,8 @@ export default function OnboardingSetupScreen({ navigation }: any) {
             });
 
             navigation.navigate('MainTab');
-        } catch (error: any) {
-            Alert.alert('Error', error.message || 'Something went wrong while setting up your profile.');
+        } catch (error: unknown) {
+            Alert.alert('Error', errorMessage(error, 'Something went wrong while setting up your profile.'));
         } finally {
             setLoading(false);
         }

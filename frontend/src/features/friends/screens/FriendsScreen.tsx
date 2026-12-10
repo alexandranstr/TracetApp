@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Photo from '../../../shared/components/Photo';
 import { useFriends, useUserSearch } from '../useFriends';
 import { resolveImageUri } from '../../../shared/imageUpload';
+import type { ScreenProps } from '../../../navigation/types';
 
 const PINK_ACCENT = '#FF2D55';
 
@@ -57,7 +58,7 @@ function AnimatedCard({ children, index, delay = 60 }: { children: React.ReactNo
     );
 }
 
-export default function FriendsScreen({ navigation, route }: any) {
+export default function FriendsScreen({ navigation, route }: ScreenProps<'Friends'>) {
     const currentUserId = route?.params?.currentUserId;
 
     const { query: searchQuery, results: searchResults, isSearching, search: handleSearch, markRequested } = useUserSearch();

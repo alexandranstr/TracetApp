@@ -23,6 +23,7 @@ import Photo from '../../../shared/components/Photo';
 import * as ImagePicker from 'expo-image-picker';
 import { useChat } from '../useChat';
 import { imagePickerOptions, resolveImageUri } from '../../../shared/imageUpload';
+import type { ScreenProps } from '../../../navigation/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const PINK_ACCENT = '#FF2D55';
@@ -61,7 +62,7 @@ interface ChatMessage {
     sentAt: string;
 }
 
-export default function ChatScreen({ navigation, route }: any) {
+export default function ChatScreen({ navigation, route }: ScreenProps<'ChatScreen'>) {
     const { conversationId: initialConvId, partnerId, partnerName, partnerPhoto, currentUserId } = route.params || {};
     const chat = useChat({
         conversationId: initialConvId,

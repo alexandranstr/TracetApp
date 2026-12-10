@@ -17,10 +17,12 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { UserProfile } from '../../profile/types';
 import { useAuth } from '../useAuth';
+import type { ScreenProps } from '../../../navigation/types';
+import { errorCode, errorMessage } from '../../../shared/errors';
 
 const { width, height } = Dimensions.get('window');
 
-export default function SignUpScreen({ navigation }: any) {
+export default function SignUpScreen({ navigation }: ScreenProps<'SignUp'>) {
     const { signUp, signInWithGoogle, finishSignIn } = useAuth();
 
     const continueAfterSignIn = async (profile: UserProfile) => {
@@ -66,12 +68,12 @@ export default function SignUpScreen({ navigation }: any) {
             const profile = await signUp(email, password);
             setIsLoading(false);
             await continueAfterSignIn(profile);
-        } catch (error: any) {
+        } catch (error: unknown) {
             setIsLoading(false);
-            if (error.code === 'auth/email-already-in-use') {
+            if (errorCode(error) === 'auth/email-already-in-use') {
                 Alert.alert('Sign-Up Error', 'That email address is already in use.');
             } else {
-                Alert.alert('Sign-Up Error', error.message || 'Could not create account.');
+                Alert.alert('Sign-Up Error', errorMessage(error, 'Could not create account.'));
             }
         }
     };
@@ -85,8 +87,8 @@ export default function SignUpScreen({ navigation }: any) {
         try {
             const profile = await signInWithGoogle();
             if (profile) await continueAfterSignIn(profile);
-        } catch (error: any) {
-            Alert.alert('Error', error.message || 'Google Sign-In failed');
+        } catch (error: unknown) {
+            Alert.alert('Error', errorMessage(error, 'Google Sign-In failed'));
         }
     };
 

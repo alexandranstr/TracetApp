@@ -17,10 +17,12 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { UserProfile } from '../../profile/types';
 import { useAuth } from '../useAuth';
+import type { ScreenProps } from '../../../navigation/types';
+import { errorMessage } from '../../../shared/errors';
 
 const { width, height } = Dimensions.get('window');
 
-export default function SignInScreen({ navigation }: any) {
+export default function SignInScreen({ navigation }: ScreenProps<'SignIn'>) {
     const { signIn, signInWithGoogle, finishSignIn } = useAuth();
     const [loginIdentifier, setLoginIdentifier] = useState('');
     const [password, setPassword] = useState('');
@@ -47,9 +49,9 @@ export default function SignInScreen({ navigation }: any) {
             const dbUser = await signIn(identifier, password);
             setIsLoading(false);
             await completeNavigation(dbUser);
-        } catch (error: any) {
+        } catch (error: unknown) {
             setIsLoading(false);
-            Alert.alert('Sign-In Failed', error.message || 'Invalid credentials.');
+            Alert.alert('Sign-In Failed', errorMessage(error, 'Invalid credentials.'));
         }
     };
 
@@ -57,8 +59,8 @@ export default function SignInScreen({ navigation }: any) {
         try {
             const profile = await signInWithGoogle();
             if (profile) await completeNavigation(profile);
-        } catch (error: any) {
-            Alert.alert('Error', error.message || 'Google Sign-In failed');
+        } catch (error: unknown) {
+            Alert.alert('Error', errorMessage(error, 'Google Sign-In failed'));
         }
     };
 

@@ -10,10 +10,11 @@ import {
     Image
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import type { ScreenProps } from '../../../navigation/types';
 
 const { width, height } = Dimensions.get('window');
 
-export default function WelcomeScreen({ navigation }: any) {
+export default function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
     return (
         <View style={styles.mainContainer}>
             <StatusBar barStyle="light-content" />

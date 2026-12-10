@@ -14,7 +14,7 @@ const DEFAULT_THEME: ChatTheme = { backgroundTheme: 'default', messageColor: '#F
 interface UseChatOptions {
     conversationId?: number | null;
     partnerId?: string;
-    currentUserId?: string;
+    currentUserId?: string | null;
     youBlockedPartner?: boolean | null;
     partnerBlockedYou?: boolean | null;
 }

@@ -14,6 +14,7 @@ import MapHeaderButtons from '../components/MapHeaderButtons';
 import { SearchInput, SearchResults } from '../components/MapSearchBar';
 import { useMapPins } from '../useMapPins';
 import { usePlaceSearch } from '../usePlaceSearch';
+import type { RootNavigation } from '../../../navigation/types';
 
 const PINK_ACCENT = '#FF2D55';
 const WORLD: MapRegion = Platform.OS === 'android'
@@ -21,7 +22,7 @@ const WORLD: MapRegion = Platform.OS === 'android'
     : { latitude: 20, longitude: 0, latitudeDelta: 140, longitudeDelta: 140 };
 
 interface MapScreenProps {
-    navigation: any;
+    navigation: RootNavigation;
     userId: string | null;
     ready: boolean;
 }

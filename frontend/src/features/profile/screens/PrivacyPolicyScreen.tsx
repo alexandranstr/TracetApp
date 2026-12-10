@@ -8,8 +8,9 @@ import {
     StatusBar,
     TouchableOpacity,
 } from 'react-native';
+import type { ScreenProps } from '../../../navigation/types';
 
-export default function PrivacyPolicyScreen({ navigation }: any) {
+export default function PrivacyPolicyScreen({ navigation }: ScreenProps<'PrivacyPolicy'>) {
     return (
         <SafeAreaView style={styles.safeArea}>
             <StatusBar barStyle="light-content" />

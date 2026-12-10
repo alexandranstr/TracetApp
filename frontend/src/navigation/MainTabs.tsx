@@ -6,8 +6,9 @@ import JournalScreen from '../features/journal/screens/JournalScreen';
 import MapScreen from '../features/map/screens/MapScreen';
 import ProfileScreen from '../features/profile/screens/ProfileScreen';
 import TabBar, { Tab } from './TabBar';
+import type { ScreenProps } from './types';
 
-export default function MainTabs({ navigation, route }: any) {
+export default function MainTabs({ navigation, route }: ScreenProps<'MainTab'>) {
     const { userId, ready } = useAuthSync(route?.params?.currentUserId ?? null);
     const [activeTab, setActiveTab] = useState<Tab>('Map');
 

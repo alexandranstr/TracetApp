@@ -1,4 +1,5 @@
 type Platform = 'ios' | 'android';
+const globals = globalThis as unknown as { __DEV__: boolean };
 
 function loadApiBaseUrl(platform: Platform, envUrl?: string, dev = true): string {
   const original = process.env.EXPO_PUBLIC_API_URL;
@@ -6,8 +7,8 @@ function loadApiBaseUrl(platform: Platform, envUrl?: string, dev = true): string
   else process.env.EXPO_PUBLIC_API_URL = envUrl;
 
   let url = '';
-  const wasDev = (globalThis as any).__DEV__;
-  (globalThis as any).__DEV__ = dev;
+  const wasDev = globals.__DEV__;
+  globals.__DEV__ = dev;
   try {
   jest.isolateModules(() => {
     jest.replaceProperty(require('react-native').Platform, 'OS', platform);
@@ -15,7 +16,7 @@ function loadApiBaseUrl(platform: Platform, envUrl?: string, dev = true): string
     url = require('./config').API_BASE_URL;
   });
   } finally {
-    (globalThis as any).__DEV__ = wasDev;
+    globals.__DEV__ = wasDev;
     jest.restoreAllMocks();
   }
 

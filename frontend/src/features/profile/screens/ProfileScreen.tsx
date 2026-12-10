@@ -20,6 +20,8 @@ import CountryPicker, { Country, CountryCode } from 'react-native-country-picker
 import { useProfile } from '../useProfile';
 import { formatPhoneNumber, splitPhoneNumber } from '../phone';
 import { imagePickerOptions, resolveImageUri } from '../../../shared/imageUpload';
+import type { RootNavigation } from '../../../navigation/types';
+import { errorMessage } from '../../../shared/errors';
 
 const PINK_ACCENT = '#FF2D55';
 const DARK_BG = '#1C1C1E';
@@ -27,7 +29,7 @@ const CARD_BG = '#2C2C2E';
 
 interface ProfileScreenProps {
     currentUserId: string | null;
-    navigation: any;
+    navigation: RootNavigation;
 }
 
 export default function ProfileScreen({ currentUserId, navigation }: ProfileScreenProps) {
@@ -83,8 +85,8 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
             setSavingPhone(true);
             await savePhone(phoneNumber);
             setIsPhoneModalVisible(false);
-        } catch (error: any) {
-            Alert.alert('Error', error.message || 'Could not save the phone number.');
+        } catch (error: unknown) {
+            Alert.alert('Error', errorMessage(error, 'Could not save the phone number.'));
         } finally {
             setSavingPhone(false);
         }
@@ -182,8 +184,8 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
             setIsPasswordModalVisible(false);
             setNewPassword('');
             setConfirmPassword('');
-        } catch (error: any) {
-            Alert.alert('Error', error.message || 'Failed to update password.');
+        } catch (error: unknown) {
+            Alert.alert('Error', errorMessage(error, 'Failed to update password.'));
         } finally {
             setUpdatingPassword(false);
         }
@@ -225,8 +227,8 @@ export default function ProfileScreen({ currentUserId, navigation }: ProfileScre
                             });
 
                             Alert.alert('Account Deleted', 'Your account has been deleted.');
-                        } catch (error: any) {
-                            Alert.alert('Error', error.message || 'Requires recent login. Please log out and back in before deleting your account.');
+                        } catch (error: unknown) {
+                            Alert.alert('Error', errorMessage(error, 'Requires recent login. Please log out and back in before deleting your account.'));
                         }
                     },
                 },

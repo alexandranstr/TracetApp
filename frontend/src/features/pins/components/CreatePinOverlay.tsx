@@ -30,11 +30,11 @@ const DARK_BG = '#121212';
 const CARD_BG = '#1C1C1E';
 const TEXT_MUTED = '#8E8E93';
 
-const CATEGORY_MAP: { [key: string]: { icon: string; color: string } } = {
+const CATEGORY_MAP: Record<string, { icon: React.ComponentProps<typeof Ionicons>['name']; color: string }> = {
     'General':     { icon: 'earth-outline',    color: '#8E8E93' },
     'Cafe':        { icon: 'cafe-outline',     color: '#A0522D' },
     'Restaurant':  { icon: 'restaurant-outline', color: '#FF9500' },
-    'Museum':      { icon: 'museum-outline',   color: '#5AC8FA' },
+    'Museum':      { icon: 'library-outline',   color: '#5AC8FA' },
     'Park':        { icon: 'leaf-outline',     color: '#34C759' },
     'Hotel':       { icon: 'bed-outline',      color: '#AF52DE' },
     'Attraction':  { icon: 'flame-outline',    color: '#FF2D55' },
@@ -51,7 +51,7 @@ const CATEGORY_MAP: { [key: string]: { icon: string; color: string } } = {
 
 interface CategoryItem {
     name: string;
-    icon: string;
+    icon: React.ComponentProps<typeof Ionicons>['name'];
     color: string;
 }
 
@@ -289,7 +289,7 @@ export default function CreatePinOverlay({
                                     style={[styles.categoryChip, isSelected && styles.activeCategoryChip, isSelected && { borderColor: cat.color }]}
                                     onPress={() => setSelectedCategory(cat.name)}
                                 >
-                                    <Ionicons name={cat.icon as any} size={18} color={isSelected ? cat.color : TEXT_MUTED} />
+                                    <Ionicons name={cat.icon} size={18} color={isSelected ? cat.color : TEXT_MUTED} />
                                     <Text style={[styles.categoryChipText, isSelected && { color: cat.color }]}>
                                         {cat.name}
                                     </Text>
